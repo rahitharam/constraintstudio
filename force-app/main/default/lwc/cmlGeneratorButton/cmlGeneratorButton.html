@@ -1,0 +1,60 @@
+<template>
+  <lightning-card
+    title="Publish Rules"
+    icon-name="standard:high_velocity_sales"
+  >
+    <div slot="actions">
+      <span class={statusClass}>{statusLabel}</span>
+    </div>
+    <div class="slds-p-horizontal_medium slds-p-bottom_medium">
+      <div class="snippet-summary">
+        <span class="snippet-count">Available snippets: {snippetCount}</span>
+        <template lwc:if={snippetBreakdown}>
+          <span class="breakdown-text">{snippetBreakdown}</span>
+        </template>
+      </div>
+
+      <template if:false={pcmAllExists}>
+        <div
+          class="slds-notify slds-notify_alert slds-alert_warning slds-m-top_small"
+          role="alert"
+        >
+          <span class="slds-assistive-text">warning</span>
+          <h2 class="slds-text-body_small">
+            <lightning-icon
+              icon-name="utility:warning"
+              alternative-text="Warning"
+              size="x-small"
+              class="slds-m-right_x-small"
+            ></lightning-icon>
+            Rules engine is not properly configured for this org. Contact your
+            Salesforce administrator.
+          </h2>
+        </div>
+      </template>
+
+      <div class="button-container">
+        <lightning-button
+          variant="brand"
+          label={deployButtonLabel}
+          title="Activate rules. If already active, it refreshes deployment."
+          onclick={handleGenerateCML}
+          disabled={isBusy}
+          icon-name="utility:upload"
+        ></lightning-button>
+      </div>
+
+      <template if:true={isBusy}>
+        <div class="progress-section">
+          <div class="progress-bar-track">
+            <div class="progress-bar-fill" style={progressBarStyle}></div>
+          </div>
+          <div class="progress-info">
+            <span class="progress-label">{progressLabel}</span>
+            <span class="progress-pct">{progressPercent}%</span>
+          </div>
+        </div>
+      </template>
+    </div>
+  </lightning-card>
+</template>

@@ -1,0 +1,234 @@
+/* ===== Hierarchical Dropdown ===== */
+
+.dropdown-container {
+    position: relative;
+    display: inline-block;
+    width: 100%;
+}
+
+/* ---------- Trigger ---------- */
+.dropdown-trigger {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 10px;
+    border: 1px solid #d8dde6;
+    border-radius: 4px;
+    background: #ffffff;
+    cursor: pointer;
+    min-height: 32px;
+    transition: border-color 0.15s ease;
+}
+
+.dropdown-trigger:hover {
+    border-color: #0070d2;
+}
+
+.breadcrumb-display {
+    flex: 1;
+    font-size: 0.8125rem;
+    color: #16325c;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.placeholder-text {
+    flex: 1;
+    font-size: 0.8125rem;
+    color: #9faab5;
+}
+
+.trigger-icon {
+    flex-shrink: 0;
+}
+
+.clear-btn {
+    flex-shrink: 0;
+}
+
+/* ---------- Dropdown Menu ---------- */
+.dropdown-menu {
+    position: fixed;
+    z-index: 9001;
+    background: #ffffff;
+    border: 1px solid #d8dde6;
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    max-height: 320px;
+    overflow-y: auto;
+}
+
+/* ---------- Search Bar ---------- */
+.dropdown-search {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-bottom: 1px solid #f0f0f0;
+    background: #f7f9fb;
+}
+
+.search-icon {
+    flex-shrink: 0;
+    color: #b0adab;
+}
+
+.search-input {
+    flex: 1;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 0.75rem;
+    color: #16325c;
+    padding: 2px 0;
+}
+
+.search-input::placeholder {
+    color: #b0adab;
+}
+
+.search-clear-btn {
+    flex-shrink: 0;
+}
+
+/* ---------- Back Button ---------- */
+.dropdown-back {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    cursor: pointer;
+    border-bottom: 1px solid #f0f0f0;
+    color: #0070d2;
+    font-size: 0.75rem;
+    font-weight: 600;
+    transition: background 0.1s ease;
+}
+
+.dropdown-back:hover {
+    background: #f4f6f9;
+}
+
+.back-label {
+    font-size: 0.75rem;
+}
+
+/* ---------- Breadcrumb ---------- */
+.dropdown-breadcrumb {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    padding: 6px 12px;
+    background: #f7f9fb;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.crumb-item {
+    display: inline-flex;
+    align-items: center;
+}
+
+.crumb-text {
+    font-size: 0.6875rem;
+    color: #706e6b;
+    font-weight: 500;
+}
+
+.crumb-sep {
+    margin: 0 2px;
+}
+
+/* ---------- Category Header ---------- */
+.dropdown-category-header {
+    padding: 8px 12px 4px;
+    font-size: 0.625rem;
+    font-weight: 700;
+    color: #706e6b;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+/* ---------- Dropdown Item ---------- */
+.dropdown-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    cursor: pointer;
+    font-size: 0.8125rem;
+    color: #16325c;
+    transition: background 0.1s ease;
+}
+
+.dropdown-item:hover {
+    background: #f4f6f9;
+}
+
+.item-label {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ---------- Badges ---------- */
+.dd-badge {
+    font-size: 0.55rem;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 3px;
+    text-transform: uppercase;
+    flex-shrink: 0;
+    min-width: 26px;
+    text-align: center;
+    letter-spacing: 0.3px;
+    margin-right: 6px;
+}
+
+.dd-badge.pcg {
+    background-color: #e0f2fe;
+    color: #0369a1;
+}
+
+.dd-badge.cls {
+    background-color: #ede9fe;
+    color: #7C3AED;
+}
+
+.dd-badge.prod {
+    background-color: #fde8d0;
+    color: #b95d08;
+}
+
+.dd-badge.attr {
+    background-color: #d8edff;
+    color: #0176d3;
+}
+
+.dd-badge.fld {
+    background-color: #f0fdf4;
+    color: #15803d;
+}
+
+.dd-badge.var {
+    background-color: #fef3c7;
+    color: #92400e;
+}
+
+.dd-badge.qty {
+    background-color: #fce4ec;
+    color: #A31515;
+}
+
+.dd-badge.sr {
+    background-color: #dcfce7;
+    color: #166534;
+    margin-left: 4px;
+    margin-right: 0;
+}
+
+.drill-icon {
+    flex-shrink: 0;
+    color: #b0adab;
+}

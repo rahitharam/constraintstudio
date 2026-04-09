@@ -1,0 +1,52 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
+.card-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.card-title-row:hover {
+  opacity: 0.85;
+}
+
+.chevron-icon {
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.card-title-text {
+  flex: 1;
+}
+
+.info-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background-color: #eef6ff;
+  border: 1px solid #b9d6f7;
+  border-radius: 4px;
+  margin-bottom: 12px;
+}
+
+.info-text {
+  font-size: 0.8rem;
+  color: #014486;
+}
+
+.properties-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.save-button {
+  flex-shrink: 0;
+}

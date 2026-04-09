@@ -1,0 +1,281 @@
+---
+description: Comprehensive project context for Constraint Studio — architecture, data model, component inventory, Apex services, CML generation, and coding conventions.
+alwaysApply: true
+---
+
+# Constraint Studio — Project Context
+
+## What This App Does
+
+Constraint Studio is a Salesforce DX application for Revenue Cloud that lets users author, edit, and publish CML (Constraint Modeling Language) rules attached to PCM metadata (Product2, ProductClassification, ProductComponentGroup, ProductRelatedComponent). It stores rules as `CMLSnippet__c` records, provides a visual + code editor UI, optionally uses Einstein AI for suggestions, and compiles everything into a CML BLOB on the `PCM_All` ExpressionSet.
+
+---
+
+## Repository Layout
+
+```
+force-app/main/default/
+  classes/          — 9 Apex classes (see Backend section)
+  lwc/              — 21 LWC components (see Frontend section)
+  objects/          — CMLSnippet__c (11 custom fields) + Product2.Config_Splittable__c + Product2.Virtual RecordType
+  permissionsets/   — CMLSnippet_Access (full CRUD on CMLSnippet__c)
+  layouts/          — CMLSnippet__c layout
+  pages/            — CMLSessionId.page (outputs raw Session ID for API callouts)
+manifest/           — package.xml (API v65.0)
+deprecated/         — 4 retired LWC components (constraintStudio, typeAnnotation, cmlModeButton, configuratorGlobals)
+docs/               — CML grammar reference, Einstein prompt setup, suggestions design doc
+```
+
+API version: **65.0** (set in `sfdx-project.json`, project name `PCMCMLPlumbing`).
+
+---
+
+## Data Model
+
+### CMLSnippet__c — The Central Object
+
+All CML data lives here, discriminated by two picklist fields:
+
+**Type__c** (what kind of snippet):
+`constraint` | `annotation` | `variable` | `global` | `extern_variable` | `global_constant` | `relAnnotation` | `rel_variable`
+
+**Object__c** (which PCM object it belongs to):
+`Product2` | `ProductClassification` | `ProductComponentGroup` | `ProductClassificationAttr` | `ProductRelComponentOverride` | `ProductAttributeDefinition` | `Virtual`
+
+**Key fields:**
+- `CML__c` (LongTextArea 32768) — the CML code body
+- `Label__c` (Text 255) — human-readable display name
+- `Description__c` (LongTextArea 32768) — user description
+- Parent lookups (all SetNull on delete): `ParentProduct2__c`, `ParentProductClassification__c`, `ParentProductComponentGroup__c`, `ParentProductClassificationAttr__c`, `ParentProductAttributeDefinition__c`, `ParentProductRelComponentOverride__c`
+- Name field: AutoNumber `CML-{00000000}`
+
+### Product2 Extensions
+- `Config_Splittable__c` — Picklist: Allow (default), Force, Forbidden
+- `Virtual` RecordType — for virtual bundles
+
+---
+
+## Backend (Apex) — 9 Classes
+
+### Dependency Graph
+
+```
+ConstraintStudioController (LWC facade)
+  ├── CMLSnippetService         (snippet CRUD + model overview)
+  │     └── CMLNameUtils        (name sanitization)
+  ├── CMLLlmService             (Einstein AI integration)
+  └── CMLProductContextService  (product metadata / bundle tree)
+        └── CMLNameUtils
+
+CMLGeneratorController (publish/unpublish UI)
+  ├── CMLGeneratorV2            (CML compilation engine)
+  │     └── CMLNameUtils
+  └── CMLGeneratorQueueable     (async wrapper)
+        └── CMLGeneratorV2
+
+CMLValidationService            (pre-publish validation)
+```
+
+### ConstraintStudioController.cls (511 lines)
+Thin `@AuraEnabled` facade. Every method delegates to a service class and wraps exceptions in `AuraHandledException`. Read methods use `cacheable=true`; write methods do not.
+
+Key method groups:
+- **Snippet CRUD**: getCMLSnippets, deleteCMLSnippet, saveCMLSnippet, createCMLSnippet
+- **Global / Shared**: getSharedGlobalSnippet, saveSharedGlobalSnippet, getSharedExternVariables, saveSharedExternVariableSnippet, getSharedGlobalConstants, saveSharedGlobalConstantSnippet
+- **Type / Relation annotations**: getTypeAnnotationSnippet, saveTypeAnnotationSnippet, saveRelationAnnotationSnippet, saveRelationBodyVariable
+- **Variables**: saveVariableSnippet, saveAnnotationSnippet
+- **Import**: importBundleProducts
+- **Model overview**: getModelOverview
+- **AI / LLM**: generateCMLFromNaturalLanguage, getSuggestionPhrase, getConstraintDescription, getQuickTemplateCml → all delegate to `CMLLlmService`
+- **Product context**: getProductContext, getAttributeDefinitions, getProductComponentSuggestions, getPicklistValues, findProductRelatedComponent, getContextualProducts
+- **Inline**: getSalesTransactionContextTags (queries ContextAttribute directly)
+
+### CMLSnippetService.cls (905 lines)
+Core CRUD for all CMLSnippet__c types. Handles ID-to-name translation for display (`transformProduct2IdsToNames`), keyword-appropriate defaults on creation (new snippets start as `@(active=false)`), variable CML assembly (`varType varName = [domain] | defaultValue;`), and the model overview aggregation.
+
+### CMLProductContextService.cls (1353 lines)
+Builds the rich product context payload consumed by LWC. Key output shape from `getProductContext`:
+```
+{
+  productAttributes: [{name, dataType, domain}],
+  classificationAttributes: [{name, dataType, domain}],
+  classificationId, classificationName,
+  bundleTree: [{id, name, nodeType, relationName, attributes, variables, children, ...}],
+  variables: [{id, name, cml}],
+  annotationSnippets: [{id, name, cml, parentId}],
+  parentBundles: [{id, name, attributes, variables}]
+}
+```
+Recursively builds flat bundle tree with polymorphic classification relation detection (MaxBundleComponents=1, same BasedOnId).
+
+### CMLGeneratorV2.cls (2386 lines — largest file)
+The CML compilation engine. Hardcoded to `PCM_All` ExpressionSet. Inner classes: `CMLType`, `CMLAttr`, `CMLRel`, `CMLRelBodyVar`, `CMLDefaultComponent`.
+
+7-phase pipeline:
+1. Find ExpressionSet + Version
+2. `collectSnippets()` — query all CMLSnippet__c, group by parent
+3. `bulkFetchAndBuildHierarchy()` — iterative hierarchy expansion (up to 20 levels), build CMLType entries
+4. `injectSnippets()` — map constraints/annotations/variables into the type graph, translate IDs to names
+5. `pruneUnusedTypes()` — remove unreferenced types with transitive closure
+6. `generateCML()` — serialize to CML string
+7. Deploy: `updateBlob()` (Composite API PATCH), `activateCML()`, create `ExpressionSetConstraintObj` records (Type + Port tags)
+
+Session ID obtained from VF page `CMLSessionId` (not `UserInfo.getSessionId()`).
+
+### CMLGeneratorController.cls (262 lines)
+LWC-facing controller for publish/unpublish. Methods: generateCML (enqueues Queueable), checkPCMAllExists, getSnippetCount, getSnippetCountByType, getConstraintModelStatus, deactivateConstraintModel, activateConstraintModel.
+
+### CMLGeneratorQueueable.cls (88 lines)
+`Queueable + Database.AllowsCallouts`. Runs `CMLGeneratorV2.execute()` in system context where `UserInfo.getSessionId()` returns a full API session. Optionally deactivates model first.
+
+### CMLLlmService.cls (533 lines)
+Uses `ConnectApi.EinsteinLLM.generateMessagesForPromptTemplate()` with prompt template `CML_From_Natural_Language`. Four public methods: generateCMLFromNaturalLanguage, getSuggestionPhrase, getConstraintDescription, getQuickTemplateCml. Validates generated CML against product context. **Requires Einstein LLM feature enabled in org.**
+
+### CMLValidationService.cls (294 lines)
+Pre-publish validation. Checks: null parent, product not in bundle, orphaned PCG, orphaned classification, empty CML, inactive snippet count. Returns `ValidationResult` with errors and warnings.
+
+### CMLNameUtils.cls (29 lines)
+Two static methods: `sanitizeCmlName(String)` — strips non-alphanumeric; `toPascalCase(String)` — splits on non-alpha, capitalizes. Used by Generator, SnippetService, ProductContextService.
+
+---
+
+## Frontend (LWC) — 21 Components
+
+### Component Taxonomy
+
+| Category | Components |
+|----------|-----------|
+| **Record Page** (Product2 / ProductClassification) | `snippets`, `attributes`, `relationships` |
+| **App Page** (Configurator Globals) | `configuratorGlobalsDashboard`, `globalProperties`, `globalConstants`, `externVariables`, `modelOverview`, `cmlGeneratorButton` |
+| **Home Page** (Navigation tiles) | `configuratorGlobalsNavButton`, `transactionConfiguratorRulesNavButton` |
+| **Child / Utility** (not exposed) | `cmlCodeEditor`, `cmlAnnotationEditor`, `hierarchicalDropdown`, `visualConstraintCard`, `expressionElement`, `visualExpressionRow`, `visualTableCard`, `groupingLogicInput` |
+| **Pure JS Modules** (no template) | `cmlConstants`, `cmlUtils` |
+
+### Record Page Components
+
+**`snippets`** (3600+ lines) — The main constraint editor. Left pane: explorer tree grouped by keyword (Constraints, Auto-Include, Auto-Exclude, Message, Recommend, Rule). Right pane: code editor (`c-cml-code-editor`) or visual editor (`c-visual-constraint-card`) with AI assist panel. Contains `cmlParser.js` and `cmlGenerator.js` for bidirectional CML ↔ visual state. Fires `productcontextrefresh`.
+
+**`attributes`** (606 lines) — Left pane: sections (This Product, Inherited, child products) listing system attributes + user variables. Right pane: annotation editor + variable CRUD with aggregate function suggestions (parent(), sum(), cardinality()). Uses `c-cml-annotation-editor`. Fires `productcontextrefresh`.
+
+**`relationships`** — Left pane: PCG-grouped explorer. Right pane: relation annotation editor + computed body variables (e.g., `count(State == "CA")`). Uses `c-cml-annotation-editor` with types "relationship" and "relVariable". Fires `productcontextrefresh`.
+
+### App Page Components
+
+**`configuratorGlobalsDashboard`** — Two-column layout composing: `c-cml-generator-button` + `c-global-properties` (top), `c-model-overview` (left), `c-global-constants` + `c-extern-variables` (right).
+
+**`cmlGeneratorButton`** — Publish/unpublish button with status badge, snippet count, and progress bar. Calls `CMLGeneratorController`.
+
+**`globalProperties`** — Toggle switches for system-wide `property X = Y;` declarations.
+
+**`globalConstants`** — CRUD for named constants (UPPER_CASE name + value pairs).
+
+**`externVariables`** — CRUD for `extern type varName;` declarations. Supports `contextPath` annotation with searchable picklist from `getSalesTransactionContextTags`.
+
+**`modelOverview`** — Read-only hierarchical/flat view of entire CML model with snippet counts.
+
+### Key Child Components
+
+**`cmlCodeEditor`** — Textarea with multi-level autocomplete (word, dot-chain, bracket, picklist, relation, rule-action, table-col). Fires: `change`, `requestpicklist`, `requestcontext`, `idmapping`, `cmlblur`.
+
+**`cmlAnnotationEditor`** — Schema-driven key/value editor. `annotationType` prop selects schema from `ANNOTATION_SCHEMAS` in cmlConstants. Supports boolean toggles, integers, strings, dates, searchable picklists, drag-and-drop reorder. Fires `annotationchange`.
+
+**`hierarchicalDropdown`** — Multi-level drill-in dropdown for navigating Fields → Attributes → Bundle Components → nested products. Breadcrumb navigation + search. Fires `select`.
+
+**`visualConstraintCard`** — Visual editor adapting to constraint type (constraint, require, exclude, message, setdefault, rule, recommend, preference, table, constraint-arrow). Composes `c-expression-element`, `c-grouping-logic-input`, `c-hierarchical-dropdown`, `c-visual-table-card`. Fires `visualchange`.
+
+**`expressionElement`** — Single expression row: LHS hierarchical dropdown + operator combobox + RHS (domain picker, text, or attribute reference). Fires `expressionchange`, `deleteexpression`.
+
+**`visualTableCard`** — Table/untable constraint editor with column definitions and editable data grid.
+
+**`groupingLogicInput`** — Logic expression input (e.g., "1 AND 2", "(1 AND 2) -> 3"). Validates tokens and parenthesis balance.
+
+### Shared Modules
+
+**`cmlConstants`** — All constants: CONSTRAINT_KEYWORDS (constraint, require, exclude, message, setdefault, rule, preference), DATA_TYPE_OPTIONS, OPERATORS_BY_TYPE, ANNOTATION_SCHEMAS, CARD_COLORS, AGGREGATE_FUNCTIONS, SALES_TRANSACTION_FIELDS, EMPTY_STUB_PATTERN.
+
+**`cmlUtils`** — Helpers: showToast, buildAnnotationCml/parseAnnotationCml, buildHierarchicalTree, walkRelations/buildProductOptions/findRelationAttrs, cmlSanitize/cmlToLower/cmlToTypeName, parseVariableCml/parseExternVarCml, isSnippetEnabled, convertToISODate/convertToUSDate, escapeRegex.
+
+### Component Communication
+
+```
+snippets ──[productcontextrefresh]──→ parent
+  ├── c-cml-code-editor ──[change, requestpicklist, idmapping, cmlblur]──→ snippets
+  ├── c-visual-constraint-card ──[visualchange]──→ snippets
+  │     ├── c-expression-element ──[expressionchange, deleteexpression]
+  │     │     └── c-hierarchical-dropdown ──[select]
+  │     ├── c-grouping-logic-input ──[groupingchange]
+  │     ├── c-hierarchical-dropdown ──[select]
+  │     └── c-visual-table-card ──[visualchange]
+  └── c-cml-annotation-editor ──[annotationchange]──→ snippets
+
+attributes ──[productcontextrefresh]──→ parent
+  └── c-cml-annotation-editor ──[annotationchange]
+
+relationships ──[productcontextrefresh]──→ parent
+  └── c-cml-annotation-editor ──[annotationchange]
+```
+
+---
+
+## CML Generation Algorithm (Contract)
+
+Fully specified in `CML_GENERATION_ALGORITHM.md`. Summary:
+
+1. **Types** are generated for ProductClassification (`ProductClassification_<ID>`) and Product2 (`Product2_<ID>`) records.
+2. **Attributes** come from product attributes with domain values (picklist handling, excluded values, defaults).
+3. **Relations** model parent-child component groups with cardinality `[min..max]`. Polymorphic classification relations when MaxBundleComponents=1 and all children share the same BasedOnId.
+4. **Virtual bundles** use `@(virtual=true)` annotation and clean product name instead of ID-based name.
+5. **Default components** expressed as `@(default_quantity=N)`.
+6. **Inheritance**: Product2 types inherit from their classification (`: ProductClassification_<ID>`).
+7. **ExpressionSetConstraintObj** records link CML elements back to Salesforce records (TagType = `Type` for types, `Port` for relations). Virtual types are excluded from Type records.
+8. Output written to `ExpressionSetDefinitionVersion.ConstraintModel` BLOB via Composite API.
+
+---
+
+## Build & Development Commands
+
+```bash
+npm run lint              # ESLint on Aura and LWC JS files
+npm run test:unit         # Run LWC Jest tests
+npm run test:unit:watch   # Jest watch mode
+npm run test:unit:coverage # Jest with coverage
+npm run prettier          # Format all files
+npm run prettier:verify   # Check formatting
+```
+
+Deploy: `./deploy-constraint-studio.sh` (sequential: objects → permissionset → classes → LWC → layout).
+
+Pre-commit hooks: Husky + lint-staged auto-run Prettier, ESLint, and related Jest tests on staged files.
+
+ESLint: flat config (`eslint.config.js`) with separate rules for Aura, LWC, and test files.
+
+---
+
+## Coding Conventions
+
+- **Apex**: PascalCase class names, `with sharing` on all classes (except `CMLGeneratorQueueable`). `@AuraEnabled(cacheable=true)` for reads, `@AuraEnabled` for writes. Wrap in try/catch with `AuraHandledException`.
+- **LWC**: camelCase JS, kebab-case directories. Annotations use `{key, value}` data model (not `{type, value}`).
+- **CML naming**: `CMLNameUtils.sanitizeCmlName()` strips non-alphanumeric; `toPascalCase()` for type names. Must match between frontend (`cmlUtils.js`) and backend (`CMLNameUtils.cls`).
+- **Session handling**: Use VF page `CMLSessionId` for API sessions, not `UserInfo.getSessionId()`.
+- **Bulk patterns**: No SOQL in loops. `CMLGeneratorV2` uses 3 main queries per hierarchy level.
+
+---
+
+## Known Deployment Constraint
+
+`CMLLlmService` requires `ConnectApi.EinsteinLLM` which is only available in orgs with Einstein Prompt Builder enabled. If deploying to an org without this feature, the AI-dependent classes will fail to compile and cascade-fail `ConstraintStudioController` and dependent LWC components.
+
+---
+
+## Key Files For Common Tasks
+
+| Task | Files to touch |
+|------|---------------|
+| Add new snippet type / keyword | `cmlConstants` (CONSTRAINT_KEYWORDS), `snippets.js` (groupedSnippets), `CMLSnippetService.cls` (createCMLSnippet defaults) |
+| Change variable behavior | `attributes.js`, `CMLSnippetService.cls` (saveVariableSnippet), `cmlUtils.js` (parseVariableCml) |
+| Modify CML generation output | `CMLGeneratorV2.cls` (generateCML/generateTypeBlock/generateAttributeLine/generateRelationBlock) |
+| Add new annotation option | `cmlConstants` (ANNOTATION_SCHEMAS), `cmlAnnotationEditor` |
+| Change product context shape | `CMLProductContextService.cls` (getProductContext), consuming LWCs |
+| Modify visual editor | `visualConstraintCard`, `expressionElement`, `cmlGenerator.js`, `cmlParser.js` |
+| Add new global property | `cmlConstants` (GLOBAL_PROPERTY_DEFINITIONS), `globalProperties.js` |
+| Change publish/unpublish flow | `CMLGeneratorController.cls`, `CMLGeneratorQueueable.cls`, `cmlGeneratorButton` |

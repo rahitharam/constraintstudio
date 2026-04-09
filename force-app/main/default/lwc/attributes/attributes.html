@@ -1,0 +1,266 @@
+<template>
+  <div class="left-pane">
+    <div class="search-container">
+      <div class="search-row">
+        <lightning-input
+          type="search"
+          label="Search attributes"
+          variant="label-hidden"
+          placeholder="Search attributes..."
+          value={attrSearchTerm}
+          onchange={handleAttrSearchChange}
+          class="search-input"
+        >
+        </lightning-input>
+        <lightning-button-icon
+          icon-name="utility:filterList"
+          variant={filterButtonVariant}
+          alternative-text="Show only annotated"
+          title="Show only annotated"
+          onclick={handleToggleFilter}
+          class="filter-button"
+        >
+        </lightning-button-icon>
+      </div>
+    </div>
+
+    <div class="sections-container">
+      <template for:each={attrSections} for:item="asection">
+        <div key={asection.key} class="section">
+          <div class="section-header">
+            <div
+              class="section-title"
+              data-key={asection.key}
+              onclick={handleToggleAttrSection}
+            >
+              <template if:true={asection.expanded}>
+                <lightning-icon
+                  icon-name="utility:chevrondown"
+                  size="x-small"
+                  class="section-icon"
+                ></lightning-icon>
+              </template>
+              <template if:false={asection.expanded}>
+                <lightning-icon
+                  icon-name="utility:chevronright"
+                  size="x-small"
+                  class="section-icon"
+                ></lightning-icon>
+              </template>
+              <span class="section-label">{asection.label}</span>
+              <span class="section-count">({asection.count})</span>
+            </div>
+            <template if:true={asection.hasAdd}>
+              <lightning-button-icon
+                icon-name="utility:add"
+                variant="bare"
+                alternative-text="Add Variable"
+                title="Add Variable"
+                onclick={handleAddVariable}
+                class="add-button"
+              >
+              </lightning-button-icon>
+            </template>
+          </div>
+          <template if:true={asection.expanded}>
+            <div class="section-items">
+              <template if:true={asection.hasItems}>
+                <template for:each={asection.items} for:item="aitem">
+                  <div key={aitem.id} class={aitem.itemClass}>
+                    <div
+                      class="snippet-content"
+                      data-id={aitem.id}
+                      onclick={handleAttrItemClick}
+                    >
+                      <lightning-icon
+                        icon-name={aitem.icon}
+                        size="x-small"
+                        class="snippet-icon"
+                      ></lightning-icon>
+                      <span class="snippet-label">{aitem.name}</span>
+                      <span class={aitem.badgeClass}>{aitem.badge}</span>
+                    </div>
+                    <template if:true={aitem.isVar}>
+                      <lightning-button-icon
+                        icon-name="utility:delete"
+                        variant="bare"
+                        alternative-text="Delete"
+                        title="Delete"
+                        data-id={aitem.snippetId}
+                        onclick={handleDeleteVariable}
+                        class="delete-button"
+                      >
+                      </lightning-button-icon>
+                    </template>
+                  </div>
+                </template>
+              </template>
+              <template if:false={asection.hasItems}>
+                <div class="empty-section">No attributes</div>
+              </template>
+            </div>
+          </template>
+        </div>
+      </template>
+    </div>
+  </div>
+  <div class="right-pane">
+    <template if:true={hasSelectedAttrItem}>
+      <div class="editor-container">
+        <!-- Attr Editor Header -->
+        <div class="editor-header editor-header-compact">
+          <template if:true={selectedAttrIsVar}>
+            <lightning-input
+              type="text"
+              label="Name"
+              variant="label-hidden"
+              value={editAttrName}
+              onchange={handleAttrNameChange}
+              placeholder="Variable name..."
+              class="label-input"
+            >
+            </lightning-input>
+          </template>
+          <template if:false={selectedAttrIsVar}>
+            <div class="label-input attr-name-readonly">
+              <span class="attr-name-text">{selectedAttrItem.name}</span>
+              <span class={selectedAttrItem.badgeClass}
+                >{selectedAttrItem.badge}</span
+              >
+            </div>
+          </template>
+          <div class="editor-header-actions">
+            <template if:true={selectedAttrIsVar}>
+              <div class="active-toggle-container">
+                <span class="toggle-label">Enabled</span>
+                <lightning-input
+                  type="toggle"
+                  label="Enabled"
+                  variant="label-hidden"
+                  checked={isVarEnabled}
+                  onchange={handleVarEnabledToggle}
+                  class="active-toggle"
+                >
+                </lightning-input>
+              </div>
+            </template>
+            <template if:false={selectedAttrIsReadOnly}>
+              <lightning-button
+                label="Save"
+                variant="brand"
+                onclick={handleSaveAttr}
+                disabled={isSavingAttr}
+                class="save-button"
+              >
+              </lightning-button>
+            </template>
+          </div>
+        </div>
+
+        <!-- Attribute Details -->
+        <div class="attr-details">
+          <div class="attr-detail-row">
+            <span class="attr-detail-label">Data Type</span>
+            <template if:true={selectedAttrIsVar}>
+              <lightning-combobox
+                label="Data Type"
+                variant="label-hidden"
+                value={editAttrType}
+                options={dataTypeOptions}
+                onchange={handleAttrTypeChange}
+                class="attr-detail-value"
+              >
+              </lightning-combobox>
+            </template>
+            <template if:false={selectedAttrIsVar}>
+              <span class="attr-detail-value-text"
+                >{selectedAttrItem.dataType}</span
+              >
+            </template>
+          </div>
+          <template if:true={selectedAttrHasDomain}>
+            <div class="attr-detail-row">
+              <span class="attr-detail-label">Domain</span>
+              <span class="attr-detail-value-text attr-domain-text"
+                >= [{selectedAttrDomainStr}]</span
+              >
+            </div>
+          </template>
+          <template if:true={selectedAttrIsVar}>
+            <div class="attr-detail-row">
+              <span class="attr-detail-label">Value</span>
+              <div class="default-value-wrapper">
+                <lightning-input
+                  type="text"
+                  label="Value"
+                  variant="label-hidden"
+                  value={editAttrValue}
+                  onchange={handleAttrValueChange}
+                  onfocusout={handleValueFocusOut}
+                  placeholder='e.g. sum(price) or ["red", "green"]'
+                  class="attr-detail-value"
+                >
+                </lightning-input>
+                <template if:true={hasValueSuggestions}>
+                  <div class="suggestion-dropdown">
+                    <template for:each={valueSuggestions} for:item="suggestion">
+                      <div
+                        key={suggestion.id}
+                        class="suggestion-item"
+                        data-value={suggestion.value}
+                        onmousedown={handleSuggestionClick}
+                      >
+                        <span class="suggestion-label">{suggestion.label}</span>
+                        <span class="suggestion-desc"
+                          >{suggestion.description}</span
+                        >
+                      </div>
+                    </template>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </template>
+        </div>
+
+        <!-- Attr Annotations Editor -->
+        <template if:false={selectedAttrIsReadOnly}>
+          <c-cml-annotation-editor
+            annotation-type="variable"
+            title="Properties"
+            annotations={attrAnnotations}
+            onannotationchange={handleAttrAnnotationChange}
+          >
+          </c-cml-annotation-editor>
+        </template>
+        <template if:true={selectedAttrIsReadOnly}>
+          <div class="readonly-notice">
+            <lightning-icon
+              icon-name="utility:info"
+              size="x-small"
+              class="readonly-icon"
+            ></lightning-icon>
+            <span
+              >Navigate to this record's page to edit attribute
+              annotations.</span
+            >
+          </div>
+        </template>
+      </div>
+    </template>
+    <template if:false={hasSelectedAttrItem}>
+      <div class="placeholder">
+        <div class="placeholder-content">
+          <lightning-icon
+            icon-name="utility:settings"
+            size="large"
+            class="placeholder-icon"
+          ></lightning-icon>
+          <p class="placeholder-text">
+            Select an attribute to edit
+          </p>
+        </div>
+      </div>
+    </template>
+  </div>
+</template>

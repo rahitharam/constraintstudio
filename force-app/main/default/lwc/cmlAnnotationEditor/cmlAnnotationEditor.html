@@ -1,0 +1,179 @@
+<template>
+  <div class="annotations-section">
+    <div class="annotations-header">
+      <span class="annotations-title">{title}</span>
+      <template if:true={hasAvailableAnnotations}>
+        <lightning-button-menu
+          icon-name="utility:add"
+          variant="bare"
+          alternative-text="Add Properties"
+          title="Add Properties"
+          menu-alignment="right"
+          onselect={handleMenuSelect}
+          class="add-annotation-button"
+        >
+          <template for:each={availableAnnotations} for:item="option">
+            <lightning-menu-item
+              key={option.key}
+              value={option.key}
+              label={option.label}
+            >
+            </lightning-menu-item>
+          </template>
+        </lightning-button-menu>
+      </template>
+    </div>
+    <div class="annotations-list">
+      <template if:true={hasAnnotations}>
+        <template for:each={_annotations} for:item="annotation">
+          <div
+            key={annotation.key}
+            class="annotation-item"
+            draggable="true"
+            data-key={annotation.key}
+            ondragstart={handleDragStart}
+            ondragover={handleDragOver}
+            ondrop={handleDrop}
+            ondragend={handleDragEnd}
+          >
+            <template if:true={annotation.helpText}>
+              <div class="annotation-help-row">
+                <span class="annotation-help">{annotation.helpText}</span>
+              </div>
+            </template>
+            <div class="annotation-controls">
+              <span class="drag-handle" title="Drag to reorder">
+                <lightning-icon
+                  icon-name="utility:drag_and_drop"
+                  size="xx-small"
+                  alternative-text="Drag"
+                ></lightning-icon>
+              </span>
+              <span class="annotation-label">{annotation.label}</span>
+              <template if:true={annotation.isBoolean}>
+                <lightning-input
+                  type="toggle"
+                  label={annotation.label}
+                  variant="label-hidden"
+                  checked={annotation.checkedValue}
+                  data-key={annotation.key}
+                  onchange={handleValueChange}
+                  class="annotation-value"
+                >
+                </lightning-input>
+              </template>
+              <template if:true={annotation.isInteger}>
+                <lightning-input
+                  type="number"
+                  label={annotation.label}
+                  variant="label-hidden"
+                  value={annotation.value}
+                  step="1"
+                  data-key={annotation.key}
+                  onchange={handleValueChange}
+                  class="annotation-value"
+                >
+                </lightning-input>
+              </template>
+              <template if:true={annotation.isString}>
+                <lightning-input
+                  type="text"
+                  label={annotation.label}
+                  variant="label-hidden"
+                  value={annotation.value}
+                  data-key={annotation.key}
+                  onchange={handleValueChange}
+                  class="annotation-value"
+                >
+                </lightning-input>
+              </template>
+              <template if:true={annotation.isDate}>
+                <lightning-input
+                  type="date"
+                  label={annotation.label}
+                  variant="label-hidden"
+                  value={annotation.value}
+                  data-key={annotation.key}
+                  onchange={handleValueChange}
+                  class="annotation-value"
+                >
+                </lightning-input>
+              </template>
+              <template if:true={annotation.isPicklist}>
+                <div class="searchable-picklist annotation-value">
+                  <button
+                    type="button"
+                    class={annotation.triggerCssClass}
+                    data-key={annotation.key}
+                    onclick={handlePicklistToggle}
+                  >
+                    <span class={annotation.triggerLabelCssClass}
+                      >{annotation.triggerLabel}</span
+                    >
+                    <lightning-icon
+                      icon-name="utility:chevrondown"
+                      size="xx-small"
+                      class="picklist-chevron"
+                    ></lightning-icon>
+                  </button>
+                  <template if:true={annotation.isPicklistOpen}>
+                    <div class="picklist-dropdown">
+                      <div class="picklist-search-bar">
+                        <lightning-icon
+                          icon-name="utility:search"
+                          size="xx-small"
+                          class="picklist-search-icon"
+                        ></lightning-icon>
+                        <input
+                          type="text"
+                          class="picklist-search-input"
+                          placeholder="Search..."
+                          data-key={annotation.key}
+                          autocomplete="off"
+                          oninput={handlePicklistSearch}
+                          onkeydown={handlePicklistKeydown}
+                        />
+                      </div>
+                      <div class="picklist-options">
+                        <template
+                          for:each={annotation.filteredPicklistValues}
+                          for:item="opt"
+                        >
+                          <div
+                            key={opt.value}
+                            class={opt.cssClass}
+                            data-key={annotation.key}
+                            data-value={opt.value}
+                            onmousedown={handlePicklistSelect}
+                          >
+                            {opt.label}
+                          </div>
+                        </template>
+                        <template if:false={annotation.hasFilteredOptions}>
+                          <div class="picklist-no-results">No results</div>
+                        </template>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+              </template>
+              <lightning-button-icon
+                icon-name="utility:delete"
+                variant="bare"
+                alternative-text="Delete"
+                title="Delete"
+                data-key={annotation.key}
+                onclick={handleDelete}
+                class="delete-annotation-button"
+              >
+              </lightning-button-icon>
+            </div>
+          </div>
+        </template>
+      </template>
+      <template if:false={hasAnnotations}>
+        <div class="no-annotations">No properties</div>
+      </template>
+    </div>
+  </div>
+</template>

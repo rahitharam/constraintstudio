@@ -1,0 +1,87 @@
+<template>
+    <lightning-card title={cardTitle} icon-name="standard:constant">
+        <lightning-button-icon
+            slot="actions"
+            icon-name="utility:add"
+            alternative-text="Add Global Constant"
+            title="Add Global Constant"
+            onclick={handleAdd}>
+        </lightning-button-icon>
+        <div class="slds-p-horizontal_medium slds-p-bottom_medium">
+            <div class="info-banner">
+                <span class="info-text">Define constants that remain fixed throughout the model. Supports numeric values, strings, or regex patterns.</span>
+            </div>
+            <div class="const-layout">
+                <!-- Left: list of constants -->
+                <div class="const-list">
+                    <template if:true={constantCount}>
+                        <template for:each={constantItems} for:item="citem">
+                            <div key={citem.id} class={citem.itemClass}>
+                                <div class="snippet-content" data-id={citem.id}
+                                     onclick={handleItemClick}>
+                                    <lightning-icon icon-name="utility:constant" size="x-small"
+                                        class="snippet-icon"></lightning-icon>
+                                    <span class="snippet-label">{citem.name}</span>
+                                </div>
+                                <lightning-button-icon
+                                    icon-name="utility:delete"
+                                    variant="bare"
+                                    alternative-text="Delete"
+                                    title="Delete"
+                                    data-id={citem.id}
+                                    onclick={handleDelete}
+                                    class="delete-button">
+                                </lightning-button-icon>
+                            </div>
+                        </template>
+                    </template>
+                    <template if:false={constantCount}>
+                        <div class="empty-section">No global constants defined</div>
+                    </template>
+                </div>
+
+                <!-- Right: editor panel (shown when item selected) -->
+                <template if:true={hasSelectedConstant}>
+                    <div class="const-editor">
+                        <div class="editor-header editor-header-compact">
+                            <lightning-input
+                                type="text"
+                                label="Name"
+                                variant="label-hidden"
+                                value={editConstName}
+                                onchange={handleNameChange}
+                                placeholder="Constant name (e.g. MAX_COUNT)..."
+                                pattern="[A-Z][A-Z0-9_]*"
+                                message-when-pattern-mismatch="Name must be UPPER_CASE (e.g. MAX_COUNT)"
+                                class="label-input">
+                            </lightning-input>
+                            <div class="editor-header-actions">
+                                <lightning-button
+                                    label="Save"
+                                    variant="brand"
+                                    onclick={handleSave}
+                                    disabled={isSaving}
+                                    class="save-button">
+                                </lightning-button>
+                            </div>
+                        </div>
+                        <div class="attr-details">
+                            <div class="attr-detail-row">
+                                <span class="attr-detail-label">Value</span>
+                                <lightning-input
+                                    type="text"
+                                    label="Value"
+                                    variant="label-hidden"
+                                    value={editConstValue}
+                                    onchange={handleValueChange}
+                                    placeholder='e.g. 100 or "^regex$"'
+                                    class="attr-detail-value">
+                                </lightning-input>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </lightning-card>
+</template>

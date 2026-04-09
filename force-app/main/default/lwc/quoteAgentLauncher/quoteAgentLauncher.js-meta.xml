@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>65.0</apiVersion>
+    <isExposed>true</isExposed>
+    <masterLabel>Quote Agent Launcher</masterLabel>
+    <description>Einstein-style icon opens a prompt to enter agent instructions. Place on the Quote record page header row (App Builder) and reorder so it appears before Add Assets.</description>
+    <targets>
+        <target>lightning__RecordPage</target>
+    </targets>
+    <targetConfigs>
+        <targetConfig targets="lightning__RecordPage">
+            <property
+                name="configuratorQuickActionApiName"
+                type="String"
+                label="Configurator quick action API name"
+                description="Quote quick action API name that opens the Advanced Configurator (from Setup → Object Manager → Quote → Buttons, Links, and Actions). Example: Configure_Products."
+            />
+            <objects>
+                <object>Quote</object>
+            </objects>
+            <supportedFormFactors>
+                <supportedFormFactor type="Small" />
+                <supportedFormFactor type="Large" />
+            </supportedFormFactors>
+        </targetConfig>
+    </targetConfigs>
+</LightningComponentBundle>

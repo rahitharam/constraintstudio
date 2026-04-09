@@ -1,0 +1,190 @@
+.code-editor-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+}
+
+.syntax-highlight-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    min-height: 100px;
+    max-height: 100px;
+    padding: 12px;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.code-textarea {
+    position: relative;
+    width: 100%;
+    min-height: 100px;
+    max-height: 100px;
+    padding: 12px;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    border: 1px solid #dddbda;
+    border-radius: 4px;
+    resize: none;
+    background-color: transparent;
+    color: #080707;
+    z-index: 2;
+    overflow-y: auto;
+}
+
+.code-textarea:focus {
+    outline: none;
+    border-color: #0176d3;
+    box-shadow: 0 0 3px #0176d3;
+}
+
+.autocomplete-dropdown {
+    position: absolute;
+    background-color: #ffffff;
+    border: 1px solid #dddbda;
+    border-radius: 4px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    max-height: 200px;
+    overflow-y: auto;
+    z-index: 1000;
+    min-width: 250px;
+    margin-top: 24px; /* Move down to not obstruct typing */
+}
+
+.autocomplete-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    color: #080707;
+    transition: background-color 0.1s;
+}
+
+/* Autocomplete type badges */
+.ac-badge {
+    font-size: 0.6rem;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 3px;
+    text-transform: uppercase;
+    flex-shrink: 0;
+    min-width: 28px;
+    text-align: center;
+    letter-spacing: 0.3px;
+}
+
+.ac-badge.kw {
+    background-color: #e1e5f2;
+    color: #0000FF;
+}
+
+.ac-badge.attr {
+    background-color: #d8edff;
+    color: #0176d3;
+}
+
+.ac-badge.grp {
+    background-color: #fde8d0;
+    color: #b95d08;
+}
+
+.ac-badge.prod {
+    background-color: #fde8d0;
+    color: #b95d08;
+}
+
+.ac-badge.val {
+    background-color: #fce4ec;
+    color: #A31515;
+}
+
+.ac-badge.rel {
+    background-color: #ede9fe;
+    color: #7C3AED;
+}
+
+.ac-badge.type {
+    background-color: #ede9fe;
+    color: #7C3AED;
+}
+
+.ac-name {
+    font-family: 'Courier New', Courier, monospace;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.autocomplete-option:hover {
+    background-color: #f3f2f2;
+}
+
+.autocomplete-option.selected {
+    background-color: #d8edff;
+    color: #014486;
+}
+
+.autocomplete-dropdown::-webkit-scrollbar {
+    width: 6px;
+}
+
+.autocomplete-dropdown::-webkit-scrollbar-track {
+    background: #f3f2f2;
+}
+
+.autocomplete-dropdown::-webkit-scrollbar-thumb {
+    background: #c9c7c5;
+    border-radius: 3px;
+}
+
+.autocomplete-dropdown::-webkit-scrollbar-thumb:hover {
+    background: #706e6b;
+}
+
+/* Syntax highlighting colors */
+.syntax-keyword {
+    color: #0000FF;
+    font-weight: bold;
+}
+
+.syntax-string {
+    color: #A31515;
+}
+
+.syntax-number {
+    color: #098658;
+}
+
+.syntax-operator {
+    color: #000000;
+}
+
+.syntax-function {
+    color: #795E26;
+}
+
+.syntax-comment {
+    color: #008000;
+    font-style: italic;
+}
+
+.syntax-attribute {
+    color: #001080;
+}
+
+.syntax-product {
+    color: #7C3AED;
+    font-weight: 500;
+}

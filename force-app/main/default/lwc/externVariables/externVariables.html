@@ -1,0 +1,118 @@
+<template>
+  <lightning-card title={cardTitle} icon-name="standard:variable">
+    <lightning-button-icon
+      slot="actions"
+      icon-name="utility:add"
+      alternative-text="Add External Variable"
+      title="Add External Variable"
+      onclick={handleAddGlobalExternVariable}
+    >
+    </lightning-button-icon>
+    <div class="slds-p-horizontal_medium slds-p-bottom_medium">
+      <div class="info-banner">
+        <span class="info-text"
+          >External variables are shared across the entire model. Use them to
+          reference values across different scopes.</span
+        >
+      </div>
+      <div class="extern-var-layout">
+        <!-- Left: list of extern variables -->
+        <div class="extern-var-list">
+          <template if:true={globalExternVariableCount}>
+            <template for:each={globalExternVariableItems} for:item="evitem">
+              <div key={evitem.id} class={evitem.itemClass}>
+                <div
+                  class="snippet-content"
+                  data-id={evitem.id}
+                  onclick={handleGlobalExternItemClick}
+                >
+                  <lightning-icon
+                    icon-name="utility:world"
+                    size="x-small"
+                    class="snippet-icon"
+                  ></lightning-icon>
+                  <span class="snippet-label">{evitem.name}</span>
+                </div>
+                <lightning-button-icon
+                  icon-name="utility:delete"
+                  variant="bare"
+                  alternative-text="Delete"
+                  title="Delete"
+                  data-id={evitem.id}
+                  onclick={handleDeleteGlobalExternVariable}
+                  class="delete-button"
+                >
+                </lightning-button-icon>
+              </div>
+            </template>
+          </template>
+          <template if:false={globalExternVariableCount}>
+            <div class="empty-section">No external variables defined</div>
+          </template>
+        </div>
+
+        <!-- Right: editor panel (shown when item selected) -->
+        <template if:true={hasSelectedGlobalExternVar}>
+          <div class="extern-var-editor">
+            <div class="editor-header editor-header-compact">
+              <lightning-input
+                type="text"
+                label="Name"
+                variant="label-hidden"
+                value={editGlobalExternName}
+                onchange={handleGlobalExternNameChange}
+                placeholder="Variable name..."
+                class="label-input"
+              >
+              </lightning-input>
+              <div class="editor-header-actions">
+                <div class="active-toggle-container">
+                  <span class="toggle-label">Enabled</span>
+                  <lightning-input
+                    type="toggle"
+                    label="Enabled"
+                    variant="label-hidden"
+                    checked={isExternEnabled}
+                    onchange={handleExternEnabledToggle}
+                    class="active-toggle"
+                  >
+                  </lightning-input>
+                </div>
+                <lightning-button
+                  label="Save"
+                  variant="brand"
+                  onclick={handleSaveGlobalExternVariable}
+                  disabled={isSavingGlobalExtern}
+                  class="save-button"
+                >
+                </lightning-button>
+              </div>
+            </div>
+            <div class="attr-details">
+              <div class="attr-detail-row">
+                <span class="attr-detail-label">Data Type</span>
+                <lightning-combobox
+                  label="Data Type"
+                  variant="label-hidden"
+                  value={editGlobalExternType}
+                  options={dataTypeOptions}
+                  onchange={handleGlobalExternTypeChange}
+                  class="attr-detail-value"
+                >
+                </lightning-combobox>
+              </div>
+            </div>
+            <c-cml-annotation-editor
+              annotation-type="externVariable"
+              title="Properties"
+              annotations={globalExternAnnotations}
+              picklist-options={annotationPicklistOptions}
+              onannotationchange={handleGlobalExternAnnotationChange}
+            >
+            </c-cml-annotation-editor>
+          </div>
+        </template>
+      </div>
+    </div>
+  </lightning-card>
+</template>

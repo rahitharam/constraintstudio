@@ -1,0 +1,221 @@
+.annotations-section {
+  padding: var(--annotation-section-padding, 16px);
+  border-top: var(--annotation-section-border-top, 1px solid #dddbda);
+  background-color: var(--annotation-section-bg, #fafaf9);
+}
+
+.annotations-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.annotations-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #3e3e3c;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.add-annotation-button {
+  flex-shrink: 0;
+}
+
+.annotations-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.annotation-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  background-color: #ffffff;
+  border: 1px solid #dddbda;
+  border-radius: 4px;
+  cursor: default;
+}
+
+.annotation-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.annotation-help-row {
+  padding: 0 0 2px;
+}
+
+.annotation-item.dragging {
+  opacity: 0.4;
+}
+
+.annotation-item.drop-before {
+  border-top: 2px solid #0176d3;
+}
+
+.annotation-item.drop-after {
+  border-bottom: 2px solid #0176d3;
+}
+
+.drag-handle {
+  flex-shrink: 0;
+  cursor: grab;
+  color: #706e6b;
+  display: flex;
+  align-items: center;
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+.annotation-label {
+  flex: 0 0 140px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: #3e3e3c;
+}
+
+.annotation-value {
+  flex: 1;
+  min-width: 0;
+}
+
+.annotation-help {
+  font-size: 0.75rem;
+  color: #706e6b;
+  line-height: 1.4;
+}
+
+.delete-annotation-button {
+  flex-shrink: 0;
+}
+
+.searchable-picklist {
+  position: relative;
+}
+
+.picklist-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid #dddbda;
+  border-radius: 4px;
+  background-color: #fff;
+  cursor: pointer;
+  box-sizing: border-box;
+  gap: 4px;
+}
+
+.picklist-trigger:hover {
+  border-color: #aeaeae;
+}
+
+.picklist-trigger.open {
+  border-color: #0176d3;
+  box-shadow: 0 0 0 1px #0176d3;
+}
+
+.picklist-trigger-label {
+  flex: 1;
+  font-size: 0.8125rem;
+  color: #3e3e3c;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.picklist-trigger-placeholder {
+  flex: 1;
+  font-size: 0.8125rem;
+  color: #aeaeae;
+  text-align: left;
+}
+
+.picklist-chevron {
+  flex-shrink: 0;
+  color: #706e6b;
+}
+
+.picklist-dropdown {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  right: 0;
+  z-index: 9000;
+  background: #fff;
+  border: 1px solid #dddbda;
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.picklist-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-bottom: 1px solid #dddbda;
+}
+
+.picklist-search-icon {
+  flex-shrink: 0;
+  color: #706e6b;
+}
+
+.picklist-search-input {
+  flex: 1;
+  border: none;
+  outline: none;
+  font-size: 0.8125rem;
+  color: #3e3e3c;
+  background: transparent;
+}
+
+.picklist-options {
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.picklist-option {
+  padding: 6px 10px;
+  font-size: 0.8125rem;
+  color: #3e3e3c;
+  cursor: pointer;
+}
+
+.picklist-option:hover {
+  background-color: #f3f3f3;
+}
+
+.picklist-option.selected {
+  font-weight: 600;
+  color: #0176d3;
+  background-color: #f0f6ff;
+}
+
+.picklist-no-results {
+  padding: 8px 10px;
+  font-size: 0.8125rem;
+  color: #706e6b;
+  font-style: italic;
+}
+
+.no-annotations {
+  padding: 12px;
+  text-align: center;
+  font-size: 0.875rem;
+  color: #706e6b;
+  font-style: italic;
+  background-color: #ffffff;
+  border: 1px solid #dddbda;
+  border-radius: 4px;
+}

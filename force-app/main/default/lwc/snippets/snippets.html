@@ -1,0 +1,647 @@
+<template>
+    <div class="snippets-root">
+        <template if:true={showSaveOverlay}>
+            <div class="save-overlay">
+                <lightning-spinner alternative-text="Saving..." size="medium" variant="brand"></lightning-spinner>
+            </div>
+        </template>
+    <div class="left-pane">
+        <!-- Search Bar -->
+        <div class="search-container">
+            <lightning-input
+                type="search"
+                label="Search"
+                variant="label-hidden"
+                placeholder="Search..."
+                value={searchTerm}
+                onchange={handleSearchChange}
+                class="search-input">
+            </lightning-input>
+        </div>
+
+        <!-- Sections -->
+        <div class="sections-container">
+            <template for:each={sections} for:item="section">
+                <div key={section.key} class="section">
+                    <!-- Section Header -->
+                    <div class="section-header" style={section.accentStyle}>
+                        <div class="section-title" data-key={section.key} onclick={handleToggleSection}>
+                            <lightning-icon icon-name={section.icon} size="x-small" class="section-icon-colored"></lightning-icon>
+                            <template if:true={section.expanded}>
+                                <lightning-icon icon-name="utility:chevrondown" size="x-small" class="section-chevron"></lightning-icon>
+                            </template>
+                            <template if:false={section.expanded}>
+                                <lightning-icon icon-name="utility:chevronright" size="x-small" class="section-chevron"></lightning-icon>
+                            </template>
+                            <span class="section-label">{section.label}</span>
+                            <span class="section-count-pill">{section.items.length}</span>
+                        </div>
+                        <div class="section-actions">
+                            <lightning-button-icon
+                                icon-name="utility:add"
+                                variant="bare"
+                                alternative-text="Add Rule"
+                                title="Add Rule"
+                                data-key={section.key}
+                                onclick={handleAddSnippet}
+                                class="add-button">
+                            </lightning-button-icon>
+                            <template if:true={section.hasItems}>
+                                <lightning-button-icon
+                                    icon-name="utility:delete"
+                                    variant="bare"
+                                    alternative-text="Delete All"
+                                    title="Delete All Rules in this Section"
+                                    data-key={section.key}
+                                    data-label={section.label}
+                                    onclick={handleDeleteAllInSection}
+                                    class="delete-all-button">
+                                </lightning-button-icon>
+                            </template>
+                        </div>
+                    </div>
+
+                    <!-- Section Items -->
+                    <template if:true={section.expanded}>
+                        <div class="section-items">
+                            <template if:true={section.hasItems}>
+                                <template for:each={section.items} for:item="snippet">
+                                    <div key={snippet.Id} class={snippet.isSelected}>
+                                        <div class="snippet-content" data-id={snippet.Id} onclick={handleSnippetClick}>
+                                            <span class="snippet-label" title={snippet.displayDescription}>{snippet.displayLabel}</span>
+                                            <div class="snippet-status-pills">
+                                                <span class={snippet._statusClass}>{snippet._statusBadge}</span>
+                                            </div>
+                                        </div>
+                                        <lightning-button-icon
+                                            icon-name="utility:delete"
+                                            variant="bare"
+                                            alternative-text="Delete"
+                                            title="Delete"
+                                            data-id={snippet.Id}
+                                            data-label={snippet.Label__c}
+                                            data-name={snippet.Name}
+                                            onclick={handleDeleteSnippet}
+                                            class="delete-button">
+                                        </lightning-button-icon>
+                                    </div>
+                                </template>
+                            </template>
+                            <template if:false={section.hasItems}>
+                                <div class="empty-section">No rules</div>
+                            </template>
+                        </div>
+                    </template>
+                </div>
+            </template>
+
+            <!-- Product-level variables: after Rule (last sorted constraint section) -->
+            <div class="section variables-section">
+                <div class="section-header" style={variablesSectionAccentStyle}>
+                    <div class="section-title" onclick={handleToggleVariablesSection}>
+                        <lightning-icon icon-name="utility:variable" size="x-small" class="section-icon-colored"></lightning-icon>
+                        <template if:true={variablesSectionExpanded}>
+                            <lightning-icon icon-name="utility:chevrondown" size="x-small" class="section-chevron"></lightning-icon>
+                        </template>
+                        <template if:false={variablesSectionExpanded}>
+                            <lightning-icon icon-name="utility:chevronright" size="x-small" class="section-chevron"></lightning-icon>
+                        </template>
+                        <span class="section-label">Variables</span>
+                        <span class="section-count-pill">{variablesSectionCount}</span>
+                    </div>
+                    <div class="section-actions">
+                        <lightning-button-icon
+                            icon-name="utility:add"
+                            variant="bare"
+                            alternative-text="Add Variable"
+                            title="Add Variable"
+                            onclick={handleAddVariable}
+                            class="add-button">
+                        </lightning-button-icon>
+                    </div>
+                </div>
+                <template if:true={variablesSectionExpanded}>
+                    <div class="section-items">
+                        <template if:true={hasVariablePaneItems}>
+                            <template for:each={variablePaneItems} for:item="vrow">
+                                <div key={vrow.id} class={vrow.itemClass}>
+                                    <div class="snippet-content" data-id={vrow.id} onclick={handleVariableRowClick}>
+                                        <lightning-icon icon-name="utility:edit" size="x-small" class="variable-row-icon"></lightning-icon>
+                                        <span class="snippet-label" title={vrow.name}>{vrow.name}</span>
+                                        <div class="snippet-status-pills">
+                                            <span class={vrow.statusClass}>{vrow.statusBadge}</span>
+                                        </div>
+                                    </div>
+                                    <lightning-button-icon
+                                        icon-name="utility:delete"
+                                        variant="bare"
+                                        alternative-text="Delete"
+                                        title="Delete"
+                                        data-id={vrow.snippetId}
+                                        onclick={handleDeleteVariable}
+                                        class="delete-button">
+                                    </lightning-button-icon>
+                                </div>
+                            </template>
+                        </template>
+                        <template if:false={hasVariablePaneItems}>
+                            <div class="empty-section">No variables yet</div>
+                        </template>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </div>
+    <div class="right-pane">
+        <template if:true={hasSelectedSnippet}>
+            <div class="editor-container">
+                <!-- Header: Constraint Name, Description (compact), Active, Save -->
+                <div class="editor-header editor-header-compact">
+                    <div class="constraint-name-desc-block">
+                        <div class="constraint-name-row">
+                            <lightning-input
+                                type="text"
+                                label="Constraint Name"
+                                variant="label-stacked"
+                                value={editLabel}
+                                onchange={handleLabelChange}
+                                placeholder="Filled when you Generate, pick a template, or leave the Code editor"
+                                class="constraint-name-input constraint-name-input-compact">
+                            </lightning-input>
+                            <lightning-textarea
+                                label="Description"
+                                variant="label-stacked"
+                                value={editDescription}
+                                onchange={handleDescriptionChange}
+                                placeholder="Optional; filled when you Generate, use a template, or leave the Code editor"
+                                class="constraint-description-input constraint-description-compact"
+                                maxlength="32768">
+                            </lightning-textarea>
+                        </div>
+                    </div>
+                    <div class="editor-header-actions">
+                        <div class="date-range-container">
+                            <lightning-input
+                                type="date"
+                                label="Start Date"
+                                variant="label-stacked"
+                                value={editStartDate}
+                                onchange={handleStartDateChange}
+                                class="date-picker-input">
+                            </lightning-input>
+                            <lightning-input
+                                type="date"
+                                label="End Date"
+                                variant="label-stacked"
+                                value={editEndDate}
+                                onchange={handleEndDateChange}
+                                class="date-picker-input">
+                            </lightning-input>
+                        </div>
+                        <div class="active-toggle-container">
+                            <span class="toggle-label">Enabled</span>
+                            <lightning-input
+                                type="toggle"
+                                label="Enabled"
+                                variant="label-hidden"
+                                checked={isActive}
+                                onchange={handleActiveToggle}
+                                class="active-toggle">
+                            </lightning-input>
+                        </div>
+                        <lightning-button
+                            label="Save"
+                            variant="brand"
+                            onclick={handleSave}
+                            disabled={isSaving}
+                            class="save-button">
+                        </lightning-button>
+                    </div>
+                </div>
+
+                <!-- Mode Checkboxes -->
+                <template if:true={showSoftConstraintCheckbox}>
+                    <div class="mode-checkboxes-bar">
+                        <div class="mode-checkbox-item">
+                            <lightning-input
+                                type="checkbox"
+                                label="Soft Constraint"
+                                checked={isSoftConstraint}
+                                onchange={handleSoftConstraintToggle}
+                                class="mode-checkbox">
+                            </lightning-input>
+                            <span class="mode-checkbox-hint">Preference mode</span>
+                        </div>
+                        <template if:true={showTabularCheckbox}>
+                            <div class="mode-checkbox-item">
+                                <lightning-input
+                                    type="checkbox"
+                                    label="Tabular"
+                                    checked={isTabular}
+                                    onchange={handleTabularToggle}
+                                    class="mode-checkbox">
+                                </lightning-input>
+                                <span class="mode-checkbox-hint">Table editor</span>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+                <template if:true={showConfigureDefaultCheckbox}>
+                    <div class="mode-checkboxes-bar">
+                        <div class="mode-checkbox-item">
+                            <lightning-input
+                                type="checkbox"
+                                label="Configure Default"
+                                checked={isConfigureDefault}
+                                onchange={handleConfigureDefaultToggle}
+                                class="mode-checkbox">
+                            </lightning-input>
+                            <span class="mode-checkbox-hint">Set default value</span>
+                        </div>
+                    </div>
+                </template>
+
+                <!-- Visual / Code editor toggle -->
+                <div class="toggle-container" role="group" aria-label="Switch between Visual and Code editor">
+                    <div class="toggle-wrapper">
+                        <span class="toggle-label cml-toggle-label">{cmlToggleLabel}</span>
+                        <span class="toggle-option" aria-hidden="true">Visual</span>
+                        <lightning-input
+                            type="toggle"
+                            label="Switch to Code editor"
+                            variant="label-hidden"
+                            checked={showCMLEditor}
+                            onchange={handleToggleCML}
+                            class="cml-toggle">
+                        </lightning-input>
+                        <span class="toggle-option" aria-hidden="true">Code</span>
+                    </div>
+                </div>
+
+                <!-- Visual Editor (when toggle is OFF) -->
+                <template if:false={showCMLEditor}>
+                    <div class="visual-editor">
+                        <template if:true={isParseableVisual}>
+                            <c-visual-constraint-card
+                                visual-state={visualState}
+                                context-map={cmlContextMap}
+                                snippet-keyword={currentSnippetKeyword}
+                                onvisualchange={handleVisualChange}>
+                            </c-visual-constraint-card>
+                        </template>
+                        <template if:false={isParseableVisual}>
+                            <div class="visual-fallback">
+                                <p class="visual-fallback-text">This rule uses advanced syntax that can't be edited visually. Use the code editor.</p>
+                                <lightning-button label="Switch to code" onclick={handleSwitchToCml}></lightning-button>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+
+                <!-- Code Editor (when toggle is ON) -->
+                <template if:true={showCMLEditor}>
+                    <div class="cml-modern-layout">
+                        <!-- AI Generation Card -->
+                        <div class="cml-modern-card cml-ai-card">
+                            <div class="cml-modern-card-header">
+                                <lightning-icon icon-name="utility:magicwand" size="small" class="cml-card-icon cml-ai-icon"></lightning-icon>
+                                <span class="cml-modern-card-title">AI Generate</span>
+                            </div>
+                            <div class="cml-modern-card-body">
+                                <template if:true={hasAiSuggestedPhrase}>
+                                    <div class="cml-ai-suggestion-row" onclick={handleSuggestedPhraseClick} role="button" tabindex="0" onkeydown={handleSuggestedPhraseKeydown}>
+                                        <lightning-icon icon-name="utility:info" size="xx-small" class="suggestion-banner-icon"></lightning-icon>
+                                        <span class="suggestion-row-label">AI Suggested Phrase:</span>
+                                        <span class="suggestion-chip-text">{aiSuggestedPhraseDisplay}</span>
+                                        <button class="suggestion-regenerate-link" onclick={handleRegenerateSuggestion} title="Generate a new suggestion">↻ Regenerate</button>
+                                    </div>
+                                </template>
+                                <div class="cml-ai-input-row">
+                                    <lightning-textarea
+                                        label="Describe your rule"
+                                        variant="label-hidden"
+                                        placeholder={aiPlaceholderFull}
+                                        value={aiInstruction}
+                                        onchange={handleAiInstructionChange}
+                                        class="cml-ai-textarea"
+                                        maxlength="500">
+                                    </lightning-textarea>
+                                    <lightning-button
+                                        label="Generate"
+                                        variant="brand"
+                                        icon-name="utility:magicwand"
+                                        icon-position="left"
+                                        onclick={handleGenerateCml}
+                                        disabled={isGeneratingCml}
+                                        class="cml-ai-generate-btn">
+                                    </lightning-button>
+                                </div>
+                                <template if:true={aiGenerateError}>
+                                    <div class="cml-error-message">{aiGenerateError}</div>
+                                </template>
+                            </div>
+                        </div>
+
+                        <!-- Code Editor Card -->
+                        <div class="cml-modern-card cml-editor-card">
+                            <div class="cml-modern-card-header">
+                                <lightning-icon icon-name="utility:code" size="small" class="cml-card-icon cml-code-icon"></lightning-icon>
+                                <span class="cml-modern-card-title">Code Editor</span>
+                            </div>
+                            <div class="cml-modern-card-body cml-editor-body">
+                                <div class={codeEditorContainerClass}>
+                                    <c-cml-code-editor
+                                        value={editCML}
+                                        attribute-definitions={attributeDefinitions}
+                                        context-map={cmlContextMap}
+                                        onchange={handleCMLChange}
+                                        oncmblur={handleCmlEditorBlur}
+                                        onrequestcontext={handleContextRequest}
+                                        onrequestpicklist={handlePicklistRequest}>
+                                    </c-cml-code-editor>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Quick Templates Card -->
+                        <div class="cml-modern-card cml-templates-card">
+                            <div class="cml-modern-card-header cml-modern-card-header-clickable" onclick={handleToggleTemplatesSection}>
+                                <div class="cml-card-header-left">
+                                    <lightning-icon icon-name="utility:copy" size="small" class="cml-card-icon cml-templates-icon"></lightning-icon>
+                                    <span class="cml-modern-card-title">Templates</span>
+                                    <span class="cml-template-count">({allCmlTemplates.length})</span>
+                                </div>
+                                <lightning-icon icon-name={templatesSectionChevron} size="xx-small" class="cml-chevron-icon"></lightning-icon>
+                            </div>
+                            <template if:true={templatesSectionExpanded}>
+                                <div class="cml-modern-card-body">
+                                    <template if:true={hasVisibleTemplates}>
+                                        <div class="cml-template-carousel">
+                                            <template for:each={visibleCarouselTemplates} for:item="tmpl">
+                                                <div key={tmpl.id} class="cml-carousel-template-item" data-id={tmpl.id} onclick={handleTemplateClick}>
+                                                    <div class="cml-template-item-header">
+                                                        <lightning-icon icon-name="utility:snippet" size="xx-small" class="template-item-icon"></lightning-icon>
+                                                        <span class="cml-template-item-label">{tmpl.label}</span>
+                                                        <template if:true={tmpl.isAi}>
+                                                            <span class="cml-template-badge-ai">AI</span>
+                                                        </template>
+                                                    </div>
+                                                    <code class="cml-template-item-preview">{tmpl.cml}</code>
+                                                </div>
+                                            </template>
+                                            <div class="cml-carousel-nav">
+                                                <lightning-button-icon
+                                                    icon-name="utility:chevronleft"
+                                                    variant="bare"
+                                                    size="small"
+                                                    disabled={carouselPrevDisabled}
+                                                    onclick={handleCarouselPrev}
+                                                    alternative-text="Previous templates"
+                                                    class="carousel-nav-btn">
+                                                </lightning-button-icon>
+                                                <span class="cml-carousel-position">{carouselPosition}</span>
+                                                <lightning-button-icon
+                                                    icon-name="utility:chevronright"
+                                                    variant="bare"
+                                                    size="small"
+                                                    disabled={carouselNextDisabled}
+                                                    onclick={handleCarouselNext}
+                                                    alternative-text="Next templates"
+                                                    class="carousel-nav-btn">
+                                                </lightning-button-icon>
+                                            </div>
+                                        </div>
+                                    </template>
+                                    <template if:false={hasVisibleTemplates}>
+                                        <div class="cml-carousel-empty">No templates available for this constraint type.</div>
+                                    </template>
+                                </div>
+                            </template>
+                        </div>
+
+                    </div>
+                </template>
+
+                <!-- Properties Section (code editor only) -->
+                <template if:true={showCMLEditor}>
+                    <c-cml-annotation-editor
+                        annotation-type={snippetAnnotationType}
+                        title="Properties"
+                        annotations={annotations}
+                        onannotationchange={handleAnnotationChange}>
+                    </c-cml-annotation-editor>
+                </template>
+            </div>
+        </template>
+
+        <template if:true={hasSelectedVariable}>
+            <div class="editor-container variable-editor-root">
+                <div class="editor-header editor-header-compact">
+                    <lightning-input
+                        type="text"
+                        label="Name"
+                        variant="label-hidden"
+                        value={editVarName}
+                        onchange={handleVarNameChange}
+                        placeholder="Variable name..."
+                        class="label-input variable-name-input">
+                    </lightning-input>
+                    <div class="editor-header-actions">
+                        <div class="active-toggle-container">
+                            <span class="toggle-label">Enabled</span>
+                            <lightning-input
+                                type="toggle"
+                                label="Enabled"
+                                variant="label-hidden"
+                                checked={isVarEnabled}
+                                onchange={handleVarEnabledToggle}
+                                class="active-toggle">
+                            </lightning-input>
+                        </div>
+                        <lightning-button
+                            label="Save"
+                            variant="brand"
+                            onclick={handleSaveVariable}
+                            disabled={isSavingVariable}
+                            class="save-button">
+                        </lightning-button>
+                    </div>
+                </div>
+                <div class="attr-details">
+                    <div class="attr-detail-row">
+                        <span class="attr-detail-label">Data Type</span>
+                        <lightning-combobox
+                            label="Data Type"
+                            variant="label-hidden"
+                            value={editVarType}
+                            options={variableDataTypeOptions}
+                            onchange={handleVarTypeChange}
+                            class="attr-detail-value">
+                        </lightning-combobox>
+                    </div>
+                    <div class="attr-detail-row">
+                        <span class="attr-detail-label">Value</span>
+                        <div class="default-value-wrapper">
+                            <lightning-input
+                                type="text"
+                                label="Value"
+                                variant="label-hidden"
+                                value={editVarValue}
+                                onchange={handleVarValueChange}
+                                onfocusout={handleVarValueFocusOut}
+                                placeholder='e.g. sum(price) or ["red", "green"]'
+                                class="attr-detail-value">
+                            </lightning-input>
+                            <template if:true={hasVariableValueSuggestions}>
+                                <div class="suggestion-dropdown">
+                                    <template for:each={variableValueSuggestions} for:item="suggestion">
+                                        <div
+                                            key={suggestion.id}
+                                            class="suggestion-item"
+                                            data-value={suggestion.value}
+                                            onmousedown={handleVarSuggestionClick}>
+                                            <span class="suggestion-label">{suggestion.label}</span>
+                                            <span class="suggestion-desc">{suggestion.description}</span>
+                                        </div>
+                                    </template>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+                <c-cml-annotation-editor
+                    annotation-type="variable"
+                    title="Properties"
+                    annotations={varEditorAnnotations}
+                    onannotationchange={handleVarAnnotationChange}>
+                </c-cml-annotation-editor>
+            </div>
+        </template>
+
+        <template if:true={hasRightPanePlaceholder}>
+            <div class="placeholder">
+                <div class="placeholder-content">
+                    <lightning-icon icon-name="utility:text" size="large" class="placeholder-icon"></lightning-icon>
+                    <p class="placeholder-text">Select a rule or variable to edit, or create a new one</p>
+                </div>
+            </div>
+        </template>
+
+        <!-- Available Context Panel -->
+        <template if:true={hasProductContext}>
+            <div class="context-panel">
+                <div class="context-header" onclick={handleContextToggle}>
+                    <lightning-icon icon-name={contextToggleIcon} size="x-small" class="context-toggle-icon"></lightning-icon>
+                    <span class="context-title">Available Context</span>
+                </div>
+                <template if:true={contextExpanded}>
+                    <div class="context-body">
+                        <template if:true={hasClassificationAttributes}>
+                            <div class="context-section">
+                                <div class="context-section-header">
+                                    <span class="context-section-label">Classification: {productContext.classificationName}</span>
+                                </div>
+                                <div class="context-items">
+                                    <template for:each={formattedClassificationAttributes} for:item="attr">
+                                        <div key={attr.name} class="context-attr-row">
+                                            <div class="context-item">
+                                                <span class="context-item-type">{attr.dataType}</span>
+                                                <span class="context-item-name">{attr.name}</span>
+                                                <span class="context-item-badge inherited">Inherited</span>
+                                            </div>
+                                            <template if:true={attr.hasDomain}>
+                                                <div class="context-domain">= [{attr.domainStr}]</div>
+                                            </template>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+                        <template if:true={hasProductAttributes}>
+                            <div class="context-section">
+                                <div class="context-section-header">
+                                    <span class="context-section-label">Product Attributes</span>
+                                </div>
+                                <div class="context-items">
+                                    <template for:each={formattedProductAttributes} for:item="attr">
+                                        <div key={attr.name} class="context-attr-row">
+                                            <div class="context-item">
+                                                <span class="context-item-type">{attr.dataType}</span>
+                                                <span class="context-item-name">{attr.name}</span>
+                                            </div>
+                                            <template if:true={attr.hasDomain}>
+                                                <div class="context-domain">= [{attr.domainStr}]</div>
+                                            </template>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+                        <template if:true={hasContextVariables}>
+                            <div class="context-section">
+                                <div class="context-section-header">
+                                    <span class="context-section-label">Variables</span>
+                                </div>
+                                <div class="context-items">
+                                    <template for:each={formattedContextVariables} for:item="cvar">
+                                        <div key={cvar.id} class="context-attr-row">
+                                            <div class="context-item">
+                                                <span class="context-item-type">{cvar.dataType}</span>
+                                                <span class="context-item-name">{cvar.name}</span>
+                                                <span class="context-item-badge variable">var</span>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+                        <template if:true={hasBundleTree}>
+                            <div class="context-section">
+                                <div class="context-section-header">
+                                    <span class="context-section-label">Bundle Hierarchy</span>
+                                </div>
+                                <div class="context-items">
+                                    <template for:each={formattedBundleTree} for:item="node">
+                                        <div key={node.id}>
+                                                <div class="context-item" style={node.indentStyle}>
+                                                    <span class="context-item-name">{node.name}</span>
+                                                    <template if:true={node.isBundle}>
+                                                        <span class="context-item-badge bundle">Bundle</span>
+                                                    </template>
+                                                </div>
+                                                <template if:true={node.hasAttributes}>
+                                                    <template for:each={node.formattedAttributes} for:item="attr">
+                                                        <div key={attr.name} class="context-attr-row" style={node.indentStyle}>
+                                                            <div class="context-item context-child-attr">
+                                                                <span class="context-item-type">{attr.dataType}</span>
+                                                                <span class="context-item-name">{attr.name}</span>
+                                                            </div>
+                                                            <template if:true={attr.hasDomain}>
+                                                                <div class="context-domain" style={node.indentStyle}>= [{attr.domainStr}]</div>
+                                                            </template>
+                                                        </div>
+                                                    </template>
+                                                </template>
+                                                <template if:true={node.hasVariables}>
+                                                    <template for:each={node.formattedVariables} for:item="nvar">
+                                                        <div key={nvar.id} class="context-attr-row" style={node.indentStyle}>
+                                                            <div class="context-item context-child-attr">
+                                                                <span class="context-item-type">{nvar.dataType}</span>
+                                                                <span class="context-item-name">{nvar.name}</span>
+                                                                <span class="context-item-badge variable">var</span>
+                                                            </div>
+                                                        </div>
+                                                    </template>
+                                                </template>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+            </div>
+        </template>
+    </div>
+    </div>
+</template>

@@ -1,0 +1,29 @@
+<template>
+    <div class="code-editor-container">
+        <div class="syntax-highlight-layer" lwc:dom="manual"></div>
+        <textarea
+            class="code-textarea"
+            value={value}
+            oninput={handleInput}
+            onkeydown={handleKeyDown}
+            onblur={handleBlur}
+            placeholder="Enter code..."
+            spellcheck="false">
+        </textarea>
+
+        <template if:true={showAutocomplete}>
+            <div class="autocomplete-dropdown" style={autocompleteStyle} onmousedown={handleOptionMouseDown}>
+                <template for:each={filteredOptions} for:item="option" for:index="index">
+                    <div
+                        key={option.value}
+                        class={option.className}
+                        data-index={index}
+                        onclick={handleOptionClick}>
+                        <span class={option.badgeClass}>{option.badge}</span>
+                        <span class="ac-name">{option.displayName}</span>
+                    </div>
+                </template>
+            </div>
+        </template>
+    </div>
+</template>

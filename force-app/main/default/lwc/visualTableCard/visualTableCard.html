@@ -1,0 +1,152 @@
+<template>
+    <template if:true={_visualState}>
+        <!-- Variant Toggle -->
+        <div class="variant-toggle">
+            <lightning-button
+                label="TABLE"
+                variant={tableButtonVariant}
+                data-variant="table"
+                onclick={handleVariantToggle}
+                class="variant-btn">
+            </lightning-button>
+            <lightning-button
+                label="UNTABLE"
+                variant={untableButtonVariant}
+                data-variant="untable"
+                onclick={handleVariantToggle}
+                class="variant-btn">
+            </lightning-button>
+        </div>
+
+        <!-- Optional Constraint Name -->
+        <div class="constraint-name-section">
+            <lightning-input
+                type="text"
+                label="Constraint Name (optional)"
+                placeholder="Leave empty for anonymous constraint"
+                value={constraintName}
+                onchange={handleConstraintNameChange}
+                class="constraint-name-input">
+            </lightning-input>
+        </div>
+
+        <!-- Column Definitions -->
+        <div class="columns-section">
+            <span class="section-label">Columns</span>
+            <div class="columns-list">
+                <template for:each={columns} for:item="col">
+                    <div key={col._key} class="column-row">
+                        <c-hierarchical-dropdown
+                            tree={hierarchicalTree}
+                            selected-value={col.selectedValue}
+                            placeholder="Select attribute..."
+                            label="Column"
+                            data-index={col._index}
+                            onselect={handleColumnSelect}>
+                        </c-hierarchical-dropdown>
+                        <template if:true={col.canRemove}>
+                            <lightning-button-icon
+                                icon-name="utility:close"
+                                variant="bare"
+                                alternative-text="Remove column"
+                                size="small"
+                                data-index={col._index}
+                                onclick={handleRemoveColumn}
+                                class="remove-col-btn">
+                            </lightning-button-icon>
+                        </template>
+                    </div>
+                </template>
+            </div>
+            <lightning-button
+                label="Add Column"
+                icon-name="utility:add"
+                variant="base"
+                onclick={handleAddColumn}
+                class="add-col-btn">
+            </lightning-button>
+        </div>
+
+        <!-- Data Grid -->
+        <div class="grid-section">
+            <span class="section-label">Data Grid</span>
+            <div class="table-grid-wrapper">
+                <table class="slds-table slds-table_bordered slds-table_cell-buffer table-grid">
+                    <thead>
+                        <tr>
+                            <template for:each={columnHeaders} for:item="hdr">
+                                <th key={hdr._key} scope="col">{hdr.label}</th>
+                            </template>
+                            <th scope="col" class="action-col"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template for:each={rows} for:item="row">
+                            <tr key={row._key}>
+                                <template for:each={row.cells} for:item="cell">
+                                    <td key={cell._key}>
+                                        <template if:true={cell.domainOptions}>
+                                            <lightning-combobox
+                                                label="Value"
+                                                variant="label-hidden"
+                                                value={cell.value}
+                                                options={cell.domainOptions}
+                                                data-row={cell._rowIndex}
+                                                data-col={cell._colIndex}
+                                                onchange={handleCellComboChange}
+                                                class="cell-combo">
+                                            </lightning-combobox>
+                                        </template>
+                                        <template if:false={cell.domainOptions}>
+                                            <lightning-input
+                                                type="text"
+                                                label="Value"
+                                                variant="label-hidden"
+                                                value={cell.value}
+                                                placeholder="value"
+                                                data-row={cell._rowIndex}
+                                                data-col={cell._colIndex}
+                                                onchange={handleCellChange}
+                                                class="cell-input">
+                                            </lightning-input>
+                                        </template>
+                                    </td>
+                                </template>
+                                <td class="action-col">
+                                    <template if:true={row.canRemove}>
+                                        <lightning-button-icon
+                                            icon-name="utility:delete"
+                                            variant="bare"
+                                            alternative-text="Remove row"
+                                            size="small"
+                                            data-index={row._index}
+                                            onclick={handleRemoveRow}>
+                                        </lightning-button-icon>
+                                    </template>
+                                </td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+            <lightning-button
+                label="Add Row"
+                icon-name="utility:add"
+                variant="base"
+                onclick={handleAddRow}
+                class="add-row-btn">
+            </lightning-button>
+        </div>
+
+        <!-- Explanation -->
+        <div class="explanation-section">
+            <lightning-input
+                type="text"
+                label="Explanation (optional)"
+                placeholder="Optional explanation text for this table constraint"
+                value={explanationText}
+                onchange={handleExplanationChange}>
+            </lightning-input>
+        </div>
+    </template>
+</template>

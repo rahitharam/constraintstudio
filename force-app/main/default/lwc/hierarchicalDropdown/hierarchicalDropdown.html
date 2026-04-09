@@ -1,0 +1,94 @@
+<template>
+    <div class={dropdownClass}>
+        <!-- Trigger -->
+        <div class="dropdown-trigger" onclick={handleToggle}>
+            <template if:true={hasSelection}>
+                <span class="breadcrumb-display" title={displayLabel}>{displayLabel}</span>
+                <lightning-button-icon
+                    icon-name="utility:close"
+                    variant="bare"
+                    alternative-text="Clear"
+                    size="xx-small"
+                    onclick={handleClear}
+                    class="clear-btn">
+                </lightning-button-icon>
+            </template>
+            <template if:false={hasSelection}>
+                <span class="placeholder-text">{placeholder}</span>
+            </template>
+            <lightning-icon icon-name="utility:down" size="xx-small" class="trigger-icon"></lightning-icon>
+        </div>
+
+        <!-- Dropdown menu -->
+        <template if:true={isOpen}>
+            <div class="dropdown-menu">
+                <!-- Search bar -->
+                <div class="dropdown-search">
+                    <lightning-icon icon-name="utility:search" size="xx-small" class="search-icon"></lightning-icon>
+                    <input type="text"
+                           class="search-input"
+                           placeholder="Search..."
+                           value={searchTerm}
+                           onclick={handleSearchClick}
+                           onkeyup={handleSearchInput} />
+                    <template if:true={searchTerm}>
+                        <lightning-button-icon
+                            icon-name="utility:close"
+                            variant="bare"
+                            alternative-text="Clear search"
+                            size="xx-small"
+                            onclick={handleSearchClear}
+                            class="search-clear-btn">
+                        </lightning-button-icon>
+                    </template>
+                </div>
+
+                <!-- Back button -->
+                <template if:true={showBackButton}>
+                    <div class="dropdown-back" onclick={handleBack}>
+                        <lightning-icon icon-name="utility:back" size="xx-small"></lightning-icon>
+                        <span class="back-label">Back</span>
+                    </div>
+                </template>
+
+                <!-- Breadcrumb path -->
+                <template if:true={breadcrumb.length}>
+                    <div class="dropdown-breadcrumb">
+                        <template for:each={breadcrumb} for:item="crumb">
+                            <span key={crumb.nodeId} class="crumb-item">
+                                <span class="crumb-text">{crumb.label}</span>
+                                <lightning-icon icon-name="utility:right" size="xx-small" class="crumb-sep"></lightning-icon>
+                            </span>
+                        </template>
+                    </div>
+                </template>
+
+                <!-- Items grouped by category -->
+                <template for:each={groupedItems} for:item="group">
+                    <div key={group._key}>
+                        <template if:true={group.category}>
+                            <div class="dropdown-category-header">{group.category}</div>
+                        </template>
+                        <template for:each={group.items} for:item="item">
+                            <div key={item.id}
+                                 class="dropdown-item"
+                                 data-id={item.id}
+                                 onclick={handleItemClick}>
+                                <template if:true={item.badge}>
+                                    <span class={item.badgeClass}>{item.badge}</span>
+                                </template>
+                                <span class="item-label">{item.label}</span>
+                                <template if:true={item.badge2}>
+                                    <span class={item.badge2Class}>{item.badge2}</span>
+                                </template>
+                                <template if:true={item.isDrillable}>
+                                    <lightning-icon icon-name="utility:right" size="xx-small" class="drill-icon"></lightning-icon>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+            </div>
+        </template>
+    </div>
+</template>

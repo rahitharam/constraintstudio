@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Config_Splittable__c</fullName>
+    <externalId>false</externalId>
+    <description>Determines if instances are grouped together or created as separate line items in advanced configurator.</description>
+    <inlineHelpText>Allow: flexible split, multiple line items allowed with any quantity
+
+Force: always split, each gets own line item (Qty 1)
+
+Forbidden: never split, all merged into a single line item</inlineHelpText>
+    <label>Instance Splitting</label>
+    <required>false</required>
+    <trackHistory>false</trackHistory>
+    <trackTrending>false</trackTrending>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>Allow</fullName>
+                <default>true</default>
+                <label>Allow</label>
+            </value>
+            <value>
+                <fullName>Force</fullName>
+                <default>false</default>
+                <label>Force</label>
+            </value>
+            <value>
+                <fullName>Forbidden</fullName>
+                <default>false</default>
+                <label>Forbidden</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

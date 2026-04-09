@@ -1,0 +1,39 @@
+:host {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+}
+
+.properties-tab-content {
+    flex: 1;
+    padding: 16px;
+    overflow-y: auto;
+    background-color: #fafaf9;
+}
+
+.properties-tab-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+}
+
+.properties-tab-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #080707;
+}
+
+.type-config-single {
+    background-color: #ffffff;
+    border: 1px solid #dddbda;
+    border-radius: 4px;
+    padding: 12px;
+    --annotation-section-padding: 0;
+    --annotation-section-border-top: none;
+    --annotation-section-bg: transparent;
+}
+
+.save-button {
+    flex-shrink: 0;
+}

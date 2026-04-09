@@ -1,0 +1,208 @@
+<template>
+  <div class="left-pane">
+    <div class="search-container">
+      <div class="search-row">
+        <lightning-input
+          type="search"
+          label="Search"
+          variant="label-hidden"
+          placeholder="Search..."
+          value={searchTerm}
+          onchange={handleSearchChange}
+          class="search-input"
+        >
+        </lightning-input>
+        <lightning-button-icon
+          icon-name="utility:filterList"
+          variant={filterButtonVariant}
+          alternative-text="Show only annotated"
+          title="Show only annotated"
+          onclick={handleToggleFilter}
+          class="filter-button"
+        >
+        </lightning-button-icon>
+      </div>
+    </div>
+    <div class="section-items">
+      <template for:each={relItems} for:item="ritem">
+        <template if:true={ritem.isGroupHeader}>
+          <div
+            key={ritem.id}
+            class="pcg-group-header"
+            data-pcgid={ritem.id}
+            onclick={handleTogglePcg}
+          >
+            <lightning-icon
+              icon-name={ritem.chevronIcon}
+              size="xx-small"
+              class="pcg-chevron"
+            >
+            </lightning-icon>
+            <span class="rel-badge pcg">pcg</span>
+            <span class="pcg-group-label">{ritem.name}</span>
+            <span class="pcg-child-count">({ritem.childCount})</span>
+          </div>
+        </template>
+        <template if:false={ritem.isGroupHeader}>
+          <div key={ritem.id} class={ritem.itemClass}>
+            <div
+              class="snippet-content"
+              data-id={ritem.id}
+              onclick={handleRelItemClick}
+            >
+              <span class={ritem.badgeClass}>{ritem.badge}</span>
+              <template if:true={ritem.isPolymorphic}>
+                <span class="rel-badge sr">sr</span>
+              </template>
+              <span class="snippet-label">{ritem.name}</span>
+            </div>
+          </div>
+        </template>
+      </template>
+    </div>
+  </div>
+  <div class="right-pane">
+    <template if:true={hasSelectedRelItem}>
+      <div class="editor-container">
+        <div class="editor-header">
+          <h2 class="rel-item-heading">{selectedRelItem.name}</h2>
+          <lightning-button
+            label="Save"
+            variant="brand"
+            onclick={handleSaveRel}
+            disabled={isSavingRel}
+            class="save-button"
+          >
+          </lightning-button>
+        </div>
+        <c-cml-annotation-editor
+          annotation-type="relationship"
+          title="Properties"
+          annotations={relAnnotations}
+          onannotationchange={handleRelAnnotationChange}
+        >
+        </c-cml-annotation-editor>
+
+        <div class="body-vars-section">
+          <div class="body-vars-header">
+            <h3 class="body-vars-title">Computed Variables</h3>
+            <lightning-button-icon
+              icon-name="utility:add"
+              variant="bare"
+              alternative-text="Add Computed Variable"
+              title="Add Computed Variable"
+              onclick={handleAddBodyVar}
+              class="add-body-var-btn"
+            >
+            </lightning-button-icon>
+          </div>
+
+          <template if:true={hasRelBodyVariables}>
+            <div class="body-vars-list">
+              <template
+                for:each={relBodyVariables}
+                for:item="bvar"
+                for:index="bvarIdx"
+              >
+                <div key={bvar.id} class="body-var-item">
+                  <div class="body-var-content">
+                    <span class="body-var-name">{bvar.name}</span>
+                    <span class="body-var-expr">= {bvar.expression}</span>
+                    <template if:true={bvar.hasAnnotations}>
+                      <span class="body-var-ann-badge"
+                        >{bvar.annotationSummary}</span
+                      >
+                    </template>
+                  </div>
+                  <div class="body-var-actions">
+                    <lightning-button-icon
+                      icon-name="utility:edit"
+                      variant="bare"
+                      alternative-text="Edit"
+                      data-idx={bvarIdx}
+                      onclick={handleEditBodyVar}
+                    >
+                    </lightning-button-icon>
+                    <lightning-button-icon
+                      icon-name="utility:delete"
+                      variant="bare"
+                      alternative-text="Delete"
+                      data-id={bvar.id}
+                      onclick={handleDeleteBodyVar}
+                    >
+                    </lightning-button-icon>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </template>
+          <template if:false={hasRelBodyVariables}>
+            <template if:false={isEditingBodyVar}>
+              <div class="body-vars-empty">No computed variables</div>
+            </template>
+          </template>
+
+          <template if:true={isEditingBodyVar}>
+            <div class="body-var-editor">
+              <div class="body-var-editor-row">
+                <lightning-input
+                  type="text"
+                  label="Name"
+                  value={editBodyVarName}
+                  onchange={handleBodyVarNameChange}
+                  placeholder="e.g., locationCaStateCount"
+                  class="body-var-input"
+                >
+                </lightning-input>
+              </div>
+              <div class="body-var-editor-row">
+                <lightning-input
+                  type="text"
+                  label="Expression"
+                  value={editBodyVarExpr}
+                  onchange={handleBodyVarExprChange}
+                  placeholder="e.g., count(State == CA)"
+                  class="body-var-input"
+                >
+                </lightning-input>
+              </div>
+              <c-cml-annotation-editor
+                annotation-type="relVariable"
+                title="Properties"
+                annotations={editBodyVarAnnotations}
+                onannotationchange={handleBodyVarAnnotationChange}
+              >
+              </c-cml-annotation-editor>
+              <div class="body-var-editor-actions">
+                <lightning-button
+                  label="Cancel"
+                  onclick={handleCancelBodyVarEdit}
+                >
+                </lightning-button>
+                <lightning-button
+                  label="Save Variable"
+                  variant="brand"
+                  onclick={handleSaveBodyVar}
+                  disabled={isSavingBodyVar}
+                >
+                </lightning-button>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+    </template>
+    <template if:false={hasSelectedRelItem}>
+      <div class="placeholder">
+        <div class="placeholder-content">
+          <lightning-icon
+            icon-name="utility:contract_alt"
+            size="large"
+            class="placeholder-icon"
+          ></lightning-icon>
+          <p class="placeholder-text">Select a relationship to edit</p>
+        </div>
+      </div>
+    </template>
+  </div>
+</template>

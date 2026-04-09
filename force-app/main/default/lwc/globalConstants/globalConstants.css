@@ -1,0 +1,166 @@
+.info-banner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    background-color: #eef6ff;
+    border: 1px solid #b9d6f7;
+    border-radius: 4px;
+    margin-bottom: 12px;
+}
+
+.info-text {
+    font-size: 0.8rem;
+    color: #014486;
+}
+
+.const-layout {
+    display: flex;
+    gap: 16px;
+    min-height: 200px;
+}
+
+.const-list {
+    width: 250px;
+    min-width: 200px;
+    border-right: 1px solid #dddbda;
+    padding-right: 12px;
+    overflow-y: auto;
+    max-height: 400px;
+}
+
+.const-editor {
+    flex: 1;
+    padding-left: 4px;
+}
+
+.snippet-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px 8px 32px;
+    border-bottom: 1px solid #f3f2f2;
+    transition: background-color 0.1s;
+}
+
+.snippet-item:hover {
+    background-color: #f3f2f2;
+}
+
+.snippet-item:hover .delete-button {
+    opacity: 1;
+}
+
+.snippet-item.selected {
+    background-color: #d8edff;
+    border-left: 3px solid #0176d3;
+}
+
+.snippet-item.selected:hover {
+    background-color: #c3e3ff;
+}
+
+.snippet-item.selected .delete-button {
+    opacity: 1;
+}
+
+.snippet-content {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    cursor: pointer;
+}
+
+.snippet-icon {
+    margin-right: 8px;
+    color: #706e6b;
+}
+
+.snippet-label {
+    font-size: 0.875rem;
+    color: #080707;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.delete-button {
+    opacity: 0;
+    transition: opacity 0.1s;
+}
+
+.empty-section {
+    padding: 12px;
+    color: #706e6b;
+    font-style: italic;
+    font-size: 0.85rem;
+}
+
+.editor-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    border-bottom: 1px solid #dddbda;
+    background-color: #fafaf9;
+}
+
+.editor-header-compact {
+    padding: 8px 12px;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.editor-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+    align-self: center;
+}
+
+.editor-header-actions .save-button,
+.editor-header-actions lightning-button {
+    flex-shrink: 0;
+    margin: 0 !important;
+    align-self: center;
+}
+
+.editor-header-actions .save-button button,
+.editor-header-actions lightning-button button {
+    margin: 0;
+}
+
+.attr-details {
+    padding: 16px;
+    border-bottom: 1px solid #dddbda;
+    background-color: #ffffff;
+}
+
+.attr-detail-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.attr-detail-row:last-child {
+    margin-bottom: 0;
+}
+
+.attr-detail-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #3e3e3c;
+    min-width: 100px;
+    flex-shrink: 0;
+}
+
+.attr-detail-value {
+    flex: 1;
+}
+
+.save-button {
+    flex-shrink: 0;
+}

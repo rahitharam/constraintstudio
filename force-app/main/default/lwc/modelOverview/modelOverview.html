@@ -1,0 +1,161 @@
+<template>
+  <lightning-card title={cardTitle} icon-name="standard:hierarchy">
+    <div slot="actions" class="card-actions">
+      <div class="view-toggle">
+        <lightning-button-icon
+          icon-name="utility:list"
+          variant={listButtonVariant}
+          alternative-text="List View"
+          title="List View"
+          onclick={handleListView}
+          class="toggle-btn"
+        >
+        </lightning-button-icon>
+        <lightning-button-icon
+          icon-name="utility:hierarchy"
+          variant={treeButtonVariant}
+          alternative-text="Tree View"
+          title="Tree View"
+          onclick={handleTreeView}
+          class="toggle-btn"
+        >
+        </lightning-button-icon>
+      </div>
+      <div class="action-divider"></div>
+      <lightning-button-icon
+        icon-name="utility:expand_all"
+        alternative-text="Expand All"
+        title="Expand All"
+        onclick={handleExpandAll}
+        class="action-btn"
+      >
+      </lightning-button-icon>
+      <lightning-button-icon
+        icon-name="utility:collapse_all"
+        alternative-text="Collapse All"
+        title="Collapse All"
+        onclick={handleCollapseAll}
+        class="action-btn"
+      >
+      </lightning-button-icon>
+      <lightning-button-icon
+        icon-name="utility:refresh"
+        alternative-text="Refresh"
+        title="Refresh"
+        onclick={handleRefresh}
+        class="action-btn"
+      >
+      </lightning-button-icon>
+    </div>
+
+    <div class="slds-p-horizontal_medium slds-p-bottom_medium">
+      <template lwc:if={isLoading}>
+        <div class="loading-container">
+          <lightning-spinner
+            alternative-text="Loading..."
+            size="small"
+          ></lightning-spinner>
+        </div>
+      </template>
+
+      <template lwc:elseif={hasData}>
+        <div class="tree-container">
+          <template for:each={flatNodes} for:item="node">
+            <div key={node.id} class="tree-node">
+              <div
+                class={node.rowClass}
+                style={node.indentStyle}
+                data-id={node.id}
+                onclick={handleToggle}
+                role="treeitem"
+                aria-expanded={node.isExpanded}
+              >
+                <template lwc:if={node.isExpandable}>
+                  <lightning-icon
+                    icon-name={node.chevronIcon}
+                    size="xx-small"
+                    class="chevron-icon"
+                  >
+                  </lightning-icon>
+                </template>
+                <template lwc:else>
+                  <span class="chevron-placeholder"></span>
+                </template>
+
+                <lightning-icon
+                  icon-name={node.iconName}
+                  size="x-small"
+                  class="node-icon"
+                >
+                </lightning-icon>
+                <span class="node-name">{node.name}</span>
+
+                <div class="node-badges">
+                  <template for:each={node.badges} for:item="badge">
+                    <span key={badge.key} class={badge.badgeClass}
+                      >{badge.label}</span
+                    >
+                  </template>
+                </div>
+              </div>
+
+              <template lwc:if={node.showDetails}>
+                <div class="node-details" style={node.detailIndentStyle}>
+                  <template for:each={node.snippetGroups} for:item="group">
+                    <div key={group.type} class="detail-group">
+                      <lightning-icon
+                        icon-name={group.icon}
+                        size="xx-small"
+                        class="detail-icon"
+                      >
+                      </lightning-icon>
+                      <span class="detail-label">{group.label}:</span>
+                      <div class="pill-container">
+                        <template for:each={group.items} for:item="item">
+                          <span key={item.id} class={item.pillClass}
+                            >{item.label}</span
+                          >
+                        </template>
+                      </div>
+                    </div>
+                  </template>
+
+                  <template lwc:if={node.hasAttributes}>
+                    <div class="detail-group">
+                      <lightning-icon
+                        icon-name="utility:database"
+                        size="xx-small"
+                        class="detail-icon"
+                      >
+                      </lightning-icon>
+                      <span class="detail-label">Attributes:</span>
+                      <div class="pill-container">
+                        <template for:each={node.attributes} for:item="attr">
+                          <span key={attr} class="attr-pill">{attr}</span>
+                        </template>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+              </template>
+            </div>
+          </template>
+        </div>
+      </template>
+
+      <template lwc:else>
+        <div class="empty-section">
+          <lightning-icon
+            icon-name="utility:info"
+            size="small"
+            class="empty-icon"
+          ></lightning-icon>
+          <p>
+            No snippets found. Create rules on product record pages to see them
+            here.
+          </p>
+        </div>
+      </template>
+    </div>
+  </lightning-card>
+</template>

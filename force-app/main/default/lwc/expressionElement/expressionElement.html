@@ -1,0 +1,104 @@
+<template>
+    <template if:true={showProtect}>
+        <div class="protect-row">
+            <div class="protect-spacer"></div>
+            <div class="protect-lhs">
+                <lightning-input
+                    type="checkbox"
+                    label="Protect"
+                    checked={isProtectLhs}
+                    onchange={handleProtectLhsChange}
+                    class="protect-checkbox">
+                </lightning-input>
+            </div>
+            <div class="protect-spacer-op"></div>
+            <div class="protect-rhs">
+                <lightning-input
+                    type="checkbox"
+                    label="Protect"
+                    checked={isProtectRhs}
+                    onchange={handleProtectRhsChange}
+                    class="protect-checkbox">
+                </lightning-input>
+            </div>
+            <div class="protect-spacer"></div>
+        </div>
+    </template>
+    <div class="expression-row">
+        <!-- Index badge -->
+        <div class="expression-badge">{badgeLabel}</div>
+
+        <!-- LHS: hierarchical dropdown -->
+        <div class="expression-lhs">
+            <c-hierarchical-dropdown
+                tree={tree}
+                selected-value={lhsElement}
+                placeholder="Select element..."
+                label="Element"
+                onselect={handleLhsSelect}>
+            </c-hierarchical-dropdown>
+        </div>
+
+        <!-- Operator -->
+        <div class="expression-operator">
+            <lightning-combobox
+                label="Operator"
+                variant="label-hidden"
+                placeholder="Op"
+                value={operatorValue}
+                options={operatorOptions}
+                onchange={handleOperatorChange}>
+            </lightning-combobox>
+        </div>
+
+        <!-- RHS: mode toggle + domain / free text / attribute reference -->
+        <div class="expression-rhs">
+            <div class="rhs-mode-toggle">
+                <button class={rhsValueModeClass} onclick={handleRhsValueMode}>Value</button>
+                <button class={rhsAttrModeClass} onclick={handleRhsAttrMode}>Attr</button>
+            </div>
+            <template if:true={isRhsDomain}>
+                <lightning-combobox
+                    label="Value"
+                    variant="label-hidden"
+                    placeholder="Select value..."
+                    value={rhsDisplayValue}
+                    options={domainOptions}
+                    onchange={handleRhsDomainChange}>
+                </lightning-combobox>
+            </template>
+            <template if:true={isRhsFreeText}>
+                <lightning-input
+                    type="text"
+                    label="Value"
+                    variant="label-hidden"
+                    placeholder={rhsPlaceholder}
+                    value={rhsDisplayValue}
+                    onchange={handleRhsTextChange}>
+                </lightning-input>
+            </template>
+            <template if:true={isRhsAttr}>
+                <c-hierarchical-dropdown
+                    tree={tree}
+                    selected-value={rhsAttrSelectedValue}
+                    placeholder="Select attribute..."
+                    label="RHS Attr"
+                    onselect={handleRhsAttrSelect}>
+                </c-hierarchical-dropdown>
+            </template>
+        </div>
+
+        <!-- Delete button -->
+        <template if:true={showDelete}>
+            <div class="expression-delete">
+                <lightning-button-icon
+                    icon-name="utility:delete"
+                    variant="bare"
+                    alternative-text="Remove expression"
+                    size="small"
+                    onclick={handleDelete}>
+                </lightning-button-icon>
+            </div>
+        </template>
+    </div>
+</template>

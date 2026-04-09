@@ -1,0 +1,363 @@
+<template>
+  <template if:false={_visualState}>
+    <div class="empty-visual">
+      <p>Select a rule to edit</p>
+    </div>
+  </template>
+  <template if:true={_visualState}>
+    <div class="constraint-card" style={cardStyle}>
+      <!-- Card Header -->
+      <div class="card-header">
+        <span class={badgeClass}>{badgeLabel}</span>
+      </div>
+
+      <div class="card-body">
+        <!-- ==================== Expressions (shared across ALL types) ==================== -->
+        <template if:true={hasExpressions}>
+          <template for:each={expressionsWithKeys} for:item="expr">
+            <c-expression-element
+              key={expr._key}
+              expression={expr}
+              index={expr._index}
+              tree={hierarchicalTree}
+              context-map={contextMap}
+              show-delete={showDeleteExpression}
+              show-protect={isConstraintType}
+              onexpressionchange={handleExpressionChange}
+              ondeleteexpression={handleDeleteExpression}
+            >
+            </c-expression-element>
+          </template>
+        </template>
+
+        <template if:true={showAddExpression}>
+          <div class="add-row">
+            <lightning-button
+              label="Add Expression"
+              icon-name="utility:add"
+              variant="base"
+              onclick={handleAddExpression}
+            >
+            </lightning-button>
+          </div>
+        </template>
+
+        <!-- Grouping Logic -->
+        <template if:true={showGroupingLogic}>
+          <c-grouping-logic-input
+            value={groupingLogicValue}
+            expression-count={expressionCount}
+            allow-arrow={allowGroupingArrow}
+            ongroupingchange={handleGroupingChange}
+          >
+          </c-grouping-logic-input>
+        </template>
+
+        <!-- ==================== Type-Specific Payload ==================== -->
+
+        <!-- REQUIRE: Target product + operator + quantity -->
+        <template if:true={isRequire}>
+          <div class="require-target-section">
+            <span class="require-target-label">Require Target</span>
+            <div class="require-target-fields">
+              <div class="require-product-combo">
+                <c-hierarchical-dropdown
+                  tree={productOnlyTree}
+                  selected-value={requireTargetSelectedValue}
+                  placeholder="Select product..."
+                  label="Product"
+                  onselect={handleRequireProductSelect}
+                >
+                </c-hierarchical-dropdown>
+              </div>
+              <lightning-combobox
+                label="Operator"
+                variant="label-hidden"
+                value={requireTargetOperator}
+                options={requireOperatorOptions}
+                onchange={handleRequireOperatorChange}
+                class="require-op-combo"
+              >
+              </lightning-combobox>
+              <lightning-input
+                type="text"
+                label="Quantity"
+                variant="label-hidden"
+                value={requireTargetValue}
+                onchange={handleRequireValueChange}
+                class="require-qty-input"
+              >
+              </lightning-input>
+            </div>
+          </div>
+        </template>
+
+        <!-- EXCLUDE: Target product + explanation -->
+        <template if:true={isExclude}>
+          <div class="exclude-target-section">
+            <span class="exclude-target-label">Exclude Target</span>
+            <div class="exclude-target-fields">
+              <c-hierarchical-dropdown
+                tree={productOnlyTree}
+                selected-value={excludeTargetSelectedValue}
+                placeholder="Select product..."
+                label="Product"
+                onselect={handleExcludeProductSelect}
+              >
+              </c-hierarchical-dropdown>
+            </div>
+          </div>
+          <div class="explanation-section">
+            <lightning-input
+              type="text"
+              label="Explanation (optional)"
+              placeholder="Why is this excluded?"
+              value={explanationText}
+              onchange={handleExplanationChange}
+            >
+            </lightning-input>
+          </div>
+        </template>
+
+        <!-- MESSAGE: Message text -->
+        <template if:true={isMessage}>
+          <div class="message-text-section">
+            <lightning-input
+              type="text"
+              label="Message"
+              placeholder="Enter validation message text..."
+              value={messageText}
+              onchange={handleMessageTextChange}
+            >
+            </lightning-input>
+          </div>
+        </template>
+
+        <!-- SETDEFAULT: Attribute = Value -->
+        <template if:true={isSetDefault}>
+          <div class="setdefault-target-section">
+            <span class="setdefault-target-label">Default Assignment</span>
+            <div class="setdefault-target-fields">
+              <div class="setdefault-attr-combo">
+                <c-hierarchical-dropdown
+                  tree={hierarchicalTree}
+                  selected-value={setDefaultSelectedValue}
+                  placeholder="Select attribute..."
+                  label="Attribute"
+                  onselect={handleSetDefaultAttributeSelect}
+                >
+                </c-hierarchical-dropdown>
+              </div>
+              <span class="setdefault-equals">=</span>
+              <lightning-input
+                type="text"
+                label="Default Value"
+                variant="label-hidden"
+                placeholder="Default value..."
+                value={setDefaultValue}
+                onchange={handleSetDefaultValueChange}
+                class="setdefault-value-input"
+              >
+              </lightning-input>
+            </div>
+          </div>
+        </template>
+
+        <!-- RULE: Action + Target -->
+        <template if:true={isRule}>
+          <!-- STANDARD MODE (HIDE/DISABLE/SHOW/RECOMMEND) -->
+          <template if:true={isRuleStandardAction}>
+            <div class="rule-action-section">
+              <div class="rule-action-fields">
+                <template if:false={isRecommend}>
+                  <lightning-combobox
+                    label="Action"
+                    placeholder="Select action..."
+                    value={ruleAction}
+                    options={ruleActionOptions}
+                    onchange={handleRuleActionChange}
+                    class="rule-action-combo"
+                    variant="standard"
+                  >
+                  </lightning-combobox>
+                </template>
+                <lightning-combobox
+                  label="Target Type"
+                  placeholder="Select target..."
+                  value={ruleTargetType}
+                  options={ruleTargetTypeOptions}
+                  onchange={handleRuleTargetTypeChange}
+                  class="rule-target-combo"
+                  variant="standard"
+                >
+                </lightning-combobox>
+              </div>
+            </div>
+
+            <!-- Attribute scope -->
+            <template if:true={isRuleTargetAttribute}>
+              <div class="rule-attr-section">
+                <c-hierarchical-dropdown
+                  tree={hierarchicalTree}
+                  selected-value={ruleAttributeSelectedValue}
+                  placeholder="Select attribute..."
+                  label="Attribute"
+                  onselect={handleRuleAttributeSelect}
+                >
+                </c-hierarchical-dropdown>
+              </div>
+              <div class="rule-values-section">
+                <span class="rule-values-label">Values (optional)</span>
+                <div class="rule-values-pills">
+                  <template for:each={ruleValues} for:item="rv">
+                    <span key={rv._key} class="rule-value-pill">
+                      <span class="rule-value-pill-text">{rv.label}</span>
+                      <lightning-button-icon
+                        icon-name="utility:close"
+                        variant="bare"
+                        alternative-text="Remove"
+                        size="xx-small"
+                        data-index={rv._index}
+                        onclick={handleRemoveRuleValue}
+                      >
+                      </lightning-button-icon>
+                    </span>
+                  </template>
+                </div>
+                <template if:true={hasRuleValueOptions}>
+                  <lightning-combobox
+                    label="Add value"
+                    variant="label-hidden"
+                    placeholder="Add a value..."
+                    options={ruleValueDomainOptions}
+                    onchange={handleAddRuleValue}
+                    class="rule-value-add-combo"
+                  >
+                  </lightning-combobox>
+                </template>
+              </div>
+            </template>
+
+            <!-- Relation scope -->
+            <template if:true={isRuleTargetRelation}>
+              <div class="rule-relation-section">
+                <c-hierarchical-dropdown
+                  tree={productOnlyTree}
+                  selected-value={ruleRelationSelectedValue}
+                  placeholder="Select product..."
+                  label="Product Component"
+                  onselect={handleRuleRelationSelect}
+                >
+                </c-hierarchical-dropdown>
+              </div>
+            </template>
+
+            <!-- Type-only scope (for recommend "type", "typeName") -->
+            <template if:true={isRuleTargetType}>
+              <div class="rule-type-section">
+                <lightning-combobox
+                  label="Type Name"
+                  placeholder="Select type..."
+                  value={ruleTypeName}
+                  options={ruleTypeNameOptions}
+                  onchange={handleRuleTypeNameChange}
+                  variant="standard"
+                >
+                </lightning-combobox>
+              </div>
+            </template>
+
+            <!-- Message (optional, for all standard actions) -->
+            <div class="rule-message-section">
+              <lightning-input
+                label="Message (optional)"
+                type="text"
+                value={ruleMessage}
+                placeholder="Enter rule message..."
+                onchange={handleRuleMessageChange}
+              >
+              </lightning-input>
+            </div>
+          </template>
+
+          <!-- CUSTOM ACTION MODE -->
+          <template if:true={isRuleCustomAction}>
+            <div class="rule-custom-section">
+              <lightning-input
+                label="Action Name"
+                type="text"
+                value={ruleCustomActionName}
+                placeholder="e.g. UmbrellaInsurance__c"
+                onchange={handleRuleCustomActionNameChange}
+              >
+              </lightning-input>
+
+              <div class="rule-custom-args">
+                <span class="rule-custom-args-label"
+                  >Arguments (key-value pairs)</span
+                >
+                <template for:each={ruleCustomArgs} for:item="arg">
+                  <div key={arg._key} class="rule-custom-arg-row">
+                    <lightning-input
+                      label="Key"
+                      type="text"
+                      value={arg.key}
+                      data-index={arg._index}
+                      onchange={handleRuleCustomArgKeyChange}
+                      variant="label-hidden"
+                    >
+                    </lightning-input>
+                    <lightning-input
+                      label="Value"
+                      type="text"
+                      value={arg.value}
+                      data-index={arg._index}
+                      onchange={handleRuleCustomArgValueChange}
+                      variant="label-hidden"
+                    >
+                    </lightning-input>
+                    <lightning-button-icon
+                      icon-name="utility:close"
+                      variant="bare"
+                      alternative-text="Remove"
+                      data-index={arg._index}
+                      onclick={handleRemoveRuleCustomArg}
+                    >
+                    </lightning-button-icon>
+                  </div>
+                </template>
+                <lightning-button
+                  label="Add Argument"
+                  variant="base"
+                  icon-name="utility:add"
+                  onclick={handleAddRuleCustomArg}
+                >
+                </lightning-button>
+              </div>
+
+              <lightning-button
+                label="Switch to Standard Action"
+                variant="base"
+                onclick={handleSwitchToStandardAction}
+                class="slds-m-top_small"
+              >
+              </lightning-button>
+            </div>
+          </template>
+        </template>
+
+        <!-- TABLE: Column definitions + data grid -->
+        <template if:true={isTable}>
+          <c-visual-table-card
+            visual-state={_visualState}
+            context-map={contextMap}
+            onvisualchange={handleTableVisualChange}
+          >
+          </c-visual-table-card>
+        </template>
+
+        <!-- PREFERENCE: Uses shared expressions + grouping logic above (no type-specific UI needed) -->
+      </div>
+    </div>
+  </template>
+</template>

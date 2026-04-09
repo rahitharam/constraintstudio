@@ -1,0 +1,60 @@
+<template>
+  <div class="launcher-root">
+    <lightning-button-icon
+      icon-name="utility:einstein"
+      variant="border-filled"
+      alternative-text="Agent — enter instructions"
+      title="Agent — enter instructions"
+      onclick={openPrompt}
+      class="agent-icon-btn"
+    >
+    </lightning-button-icon>
+  </div>
+
+  <template if:true={showModal}>
+    <section
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="agent-modal-heading"
+      class="slds-modal slds-fade-in-open"
+      onclick={handleBackdropClick}
+    >
+      <div class="slds-modal__container" onclick={handleDialogClick}>
+        <header class="slds-modal__header">
+          <lightning-button-icon
+            icon-name="utility:close"
+            variant="bare-inverse"
+            alternative-text="Close"
+            class="slds-modal__close"
+            onclick={closeModal}
+          >
+          </lightning-button-icon>
+          <h2 id="agent-modal-heading" class="slds-modal__title slds-hyphenate">
+            Agent instructions
+          </h2>
+        </header>
+        <div class="slds-modal__content slds-p-around_medium" id="agent-modal-content">
+          <lightning-textarea
+            class="instruction-input"
+            label="What should the agent do on this quote?"
+            placeholder="e.g. Set quantity of Product A to 5; Launch the configurator; Open Advanced Configurator"
+            value={instructionText}
+            onchange={handleInstructionChange}
+            max-length="32000"
+          >
+          </lightning-textarea>
+        </div>
+        <footer class="slds-modal__footer">
+          <lightning-button label="Cancel" onclick={closeModal}></lightning-button>
+          <lightning-button
+            variant="brand"
+            label="Submit"
+            onclick={handleSubmit}
+            disabled={isSubmitting}
+          ></lightning-button>
+        </footer>
+      </div>
+    </section>
+    <div class="slds-backdrop slds-backdrop_open" role="presentation"></div>
+  </template>
+</template>

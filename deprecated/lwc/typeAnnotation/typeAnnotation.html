@@ -1,0 +1,22 @@
+<template>
+    <div class="properties-tab-content">
+        <div class="properties-tab-header">
+            <span class="properties-tab-title">Type Annotations</span>
+            <lightning-button
+                label="Save"
+                variant="brand"
+                onclick={handleSaveTypeAnnotation}
+                disabled={isTopSaving}
+                class="save-button">
+            </lightning-button>
+        </div>
+        <div class="type-config-single">
+            <c-cml-annotation-editor
+                annotation-type="type"
+                title="Type Annotations"
+                annotations={typeAnnotations}
+                onannotationchange={handleTypeAnnotationChange}>
+            </c-cml-annotation-editor>
+        </div>
+    </div>
+</template>

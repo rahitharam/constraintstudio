@@ -1,0 +1,67 @@
+<template>
+    <div class="expression-row">
+        <div class="expression-field product-field">
+            <lightning-combobox
+                label="Product"
+                variant="label-hidden"
+                placeholder="Select product..."
+                value={selectedProduct}
+                options={productOptions}
+                onchange={handleProductChange}>
+            </lightning-combobox>
+        </div>
+        <div class="expression-field attribute-field">
+            <lightning-combobox
+                label="Attribute"
+                variant="label-hidden"
+                placeholder="Select attribute..."
+                value={selectedAttribute}
+                options={attributeOptions}
+                onchange={handleAttributeChange}>
+            </lightning-combobox>
+        </div>
+        <div class="expression-field operator-field">
+            <lightning-combobox
+                label="Operator"
+                variant="label-hidden"
+                placeholder="Op"
+                value={operatorValue}
+                options={operatorOptions}
+                onchange={handleOperatorChange}>
+            </lightning-combobox>
+        </div>
+        <div class="expression-field rhs-field">
+            <template if:true={isRhsDomain}>
+                <lightning-combobox
+                    label="Value"
+                    variant="label-hidden"
+                    placeholder="Select value..."
+                    value={rhsValue}
+                    options={rhsDomainOptions}
+                    onchange={handleRhsChange}>
+                </lightning-combobox>
+            </template>
+            <template if:false={isRhsDomain}>
+                <lightning-input
+                    type="text"
+                    label="Value"
+                    variant="label-hidden"
+                    placeholder={rhsPlaceholder}
+                    value={rhsValue}
+                    onchange={handleRhsChange}>
+                </lightning-input>
+            </template>
+        </div>
+        <template if:true={showDelete}>
+            <div class="expression-delete">
+                <lightning-button-icon
+                    icon-name="utility:delete"
+                    variant="bare"
+                    alternative-text="Remove condition"
+                    size="small"
+                    onclick={handleDelete}>
+                </lightning-button-icon>
+            </div>
+        </template>
+    </div>
+</template>

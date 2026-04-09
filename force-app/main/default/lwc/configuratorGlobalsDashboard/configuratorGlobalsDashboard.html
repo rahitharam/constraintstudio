@@ -1,0 +1,25 @@
+<template>
+  <div class="dashboard">
+    <!-- Top row: Publish Rules + Global Properties -->
+    <div class="top-row">
+      <c-cml-generator-button></c-cml-generator-button>
+      <c-global-properties></c-global-properties>
+    </div>
+
+    <!-- Two-column body -->
+    <div class="body-section">
+      <!-- Left: Model Overview -->
+      <div class="left-column">
+        <c-model-overview></c-model-overview>
+      </div>
+
+      <!-- Right: Configuration stack -->
+      <div class="right-column">
+        <c-global-constants></c-global-constants>
+        <c-extern-variables
+          context-definition-name={contextDefinitionName}
+        ></c-extern-variables>
+      </div>
+    </div>
+  </div>
+</template>

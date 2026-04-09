@@ -1,0 +1,81 @@
+<template>
+  <lightning-card icon-name="standard:settings">
+    <div
+      slot="title"
+      class="card-title-row slds-card__header-title"
+      onclick={handleToggle}
+      role="button"
+      tabindex="0"
+      aria-expanded={isExpanded}
+      onkeydown={handleTitleKeydown}
+    >
+      <span class="card-title-text">Global Properties</span>
+      <lightning-icon
+        icon-name={chevronIconName}
+        alternative-text={chevronAriaLabel}
+        size="x-small"
+        class="chevron-icon"
+      >
+      </lightning-icon>
+    </div>
+    <template lwc:if={isExpanded}>
+      <lightning-button
+        slot="actions"
+        label="Save"
+        variant="brand"
+        onclick={handleSaveGlobal}
+        disabled={isGlobalSaving}
+        class="save-button"
+      >
+      </lightning-button>
+      <div class="slds-p-horizontal_medium slds-p-bottom_medium">
+        <div class="info-banner">
+          <span class="info-text"
+            >These properties define the system-wide behavior for product
+            configuration. Any adjustments here will impact rules for all
+            products.</span
+          >
+        </div>
+        <div class="properties-grid">
+          <template for:each={knownPropertyFields} for:item="field">
+            <div key={field.key}>
+              <lightning-input
+                lwc:if={field.isBoolean}
+                type="toggle"
+                label={field.label}
+                data-key={field.key}
+                checked={field.value}
+                disabled={field.isDisabled}
+                onchange={handlePropertyChange}
+                message-toggle-active="true"
+                message-toggle-inactive="false"
+              >
+              </lightning-input>
+              <lightning-input
+                lwc:elseif={field.isInteger}
+                type="number"
+                label={field.label}
+                data-key={field.key}
+                value={field.value}
+                step="1"
+                min={field.min}
+                onchange={handlePropertyChange}
+              >
+              </lightning-input>
+              <lightning-input
+                lwc:else
+                type="number"
+                label={field.label}
+                data-key={field.key}
+                value={field.value}
+                step="any"
+                onchange={handlePropertyChange}
+              >
+              </lightning-input>
+            </div>
+          </template>
+        </div>
+      </div>
+    </template>
+  </lightning-card>
+</template>

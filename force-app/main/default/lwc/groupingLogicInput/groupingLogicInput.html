@@ -1,0 +1,22 @@
+<template>
+    <div class="grouping-container">
+        <div class="badge-separator">
+            <span class="badge">Grouping Logic</span>
+            <div class="dashed-line"></div>
+        </div>
+        <lightning-input
+            label="Grouping Logic"
+            variant="label-hidden"
+            value={value}
+            placeholder={placeholderText}
+            disabled={isDisabled}
+            onchange={handleChange}>
+        </lightning-input>
+        <template if:true={validationError}>
+            <div class="validation-error">{validationError}</div>
+        </template>
+        <template if:false={validationError}>
+            <div class="helper-text">{helperText}</div>
+        </template>
+    </div>
+</template>

@@ -1,0 +1,99 @@
+.variant-toggle {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+}
+
+.variant-btn {
+    flex: 0;
+}
+
+.constraint-name-section {
+    margin-bottom: 0.75rem;
+}
+
+.constraint-name-input {
+    max-width: 300px;
+}
+
+.section-label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #444;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.5rem;
+}
+
+.columns-section {
+    margin-bottom: 1rem;
+    overflow: visible;
+}
+
+.columns-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+    overflow: visible;
+}
+
+.column-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    overflow: visible;
+    position: relative;
+    z-index: 1;
+}
+
+.column-row c-hierarchical-dropdown {
+    flex: 1;
+    overflow: visible;
+}
+
+.remove-col-btn {
+    flex-shrink: 0;
+}
+
+.grid-section {
+    margin-bottom: 1rem;
+}
+
+.table-grid-wrapper {
+    overflow: visible;
+    margin-bottom: 0.5rem;
+}
+
+.table-grid {
+    min-width: 100%;
+}
+
+.table-grid th {
+    font-size: 0.75rem;
+    font-weight: 600;
+    background-color: #f3f3f3;
+    white-space: nowrap;
+}
+
+.table-grid td {
+    padding: 0.25rem 0.5rem;
+    vertical-align: middle;
+    overflow: visible;
+}
+
+.action-col {
+    width: 40px;
+    text-align: center;
+}
+
+.cell-input,
+.cell-combo {
+    min-width: 80px;
+}
+
+
+.explanation-section {
+    margin-top: 0.75rem;
+}

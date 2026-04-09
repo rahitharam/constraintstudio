@@ -1,0 +1,393 @@
+/* ===== Visual Constraint Card — Modern UI ===== */
+
+.empty-visual {
+    padding: 32px;
+    text-align: center;
+    color: #8e8cd8;
+    font-size: 0.8125rem;
+    letter-spacing: 0.02em;
+}
+
+/* ---------- Card Shell ---------- */
+.constraint-card {
+    background: #ffffff;
+    border: 1px solid #e5e5e5;
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+    transition: box-shadow 0.2s ease;
+    border-left: 4px solid #0070D2;
+}
+
+.constraint-card:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+/* ---------- Card Header ---------- */
+.card-header {
+    display: flex;
+    align-items: center;
+    padding: 10px 16px;
+    background: linear-gradient(to bottom, #fafafa, #f5f5f5);
+    border-bottom: 1px solid #ebebeb;
+}
+
+/* ---------- Keyword Badge ---------- */
+.card-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 12px;
+    border-radius: 20px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #ffffff;
+}
+
+.constraint-badge { background: linear-gradient(135deg, #0070d2, #0b5cab); }
+.require-badge    { background: linear-gradient(135deg, #1aa179, #168a68); }
+.arrow-badge      { background: linear-gradient(135deg, #0d9dda, #0a82b5); }
+.exclude-badge    { background: linear-gradient(135deg, #8b3a00, #6e2e00); }
+.message-badge    { background: linear-gradient(135deg, #0070d2, #0b5cab); }
+.setdefault-badge { background: linear-gradient(135deg, #dd7a01, #b96500); }
+.rule-badge       { background: linear-gradient(135deg, #9050e9, #7a43c4); }
+.recommend-badge  { background: linear-gradient(135deg, #2E7D32, #1B5E20); }
+.preference-badge { background: linear-gradient(135deg, #ffa726, #e0941f); }
+.table-badge      { background: linear-gradient(135deg, #5B5FC7, #4A4EB0); }
+.untable-badge    { background: linear-gradient(135deg, #C74E5B, #A83E4A); }
+
+/* ---------- Card Body ---------- */
+.card-body {
+    padding: 16px 18px 18px;
+}
+
+/* ---------- WHEN Section (Collapsible) ---------- */
+.when-section {
+    margin-bottom: 14px;
+    border: 1px solid #e0deff;
+    border-radius: 8px;
+    background: #fbfbff;
+    transition: border-color 0.15s ease;
+}
+
+.when-section:hover {
+    border-color: #c9c7f5;
+}
+
+.when-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 14px;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.12s ease;
+}
+
+.when-header:hover {
+    background: #f3f2ff;
+}
+
+.when-label {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    color: #7c7aaf;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.when-count {
+    font-size: 0.625rem;
+    font-weight: 600;
+    color: #7c7aaf;
+    background: #e8e7f8;
+    padding: 1px 8px;
+    border-radius: 10px;
+    min-width: 18px;
+    text-align: center;
+}
+
+.when-body {
+    padding: 12px 14px 10px;
+    border-top: 1px solid #e8e7f0;
+    background: #f9f9ff;
+}
+
+/* ---------- Condition Rows ---------- */
+.condition-row-wrapper {
+    margin-bottom: 2px;
+}
+
+.logical-operator-row {
+    display: flex;
+    justify-content: center;
+    padding: 3px 0;
+}
+
+.logical-combo {
+    width: 86px;
+}
+
+/* ---------- THEN Label ---------- */
+.then-section-label {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    color: #3e3e3c;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 10px 0 6px;
+    border-top: 1px solid #f0f0f0;
+    margin-top: 2px;
+}
+
+/* ---------- Add Row Button ---------- */
+.add-row {
+    padding: 6px 0 2px;
+}
+
+/* ---------- Require Target ---------- */
+.require-target-section,
+.exclude-target-section,
+.setdefault-target-section {
+    background: #f8f8fb;
+    border: 1px solid #eceaf5;
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 12px;
+}
+
+.require-target-label,
+.exclude-target-label,
+.setdefault-target-label {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    color: #5a5a8a;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    display: block;
+    margin-bottom: 10px;
+}
+
+.require-target-fields,
+.exclude-target-fields,
+.setdefault-target-fields {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.require-product-combo { min-width: 180px; flex: 1; }
+.require-op-combo      { width: 80px; flex-shrink: 0; }
+.require-qty-input     { width: 70px; flex-shrink: 0; }
+.exclude-product-combo { min-width: 180px; flex: 1; }
+
+/* ---------- Explanation (Exclude) ---------- */
+.explanation-section {
+    margin-bottom: 12px;
+}
+
+/* ---------- Message Text ---------- */
+.message-text-section {
+    margin-bottom: 12px;
+}
+
+/* ---------- Arrow (Implies) Card ---------- */
+.arrow-section {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+}
+
+.arrow-side {
+    flex: 1;
+    min-width: 0;
+    background: #f8f8fb;
+    border: 1px solid #eceaf5;
+    border-radius: 8px;
+    padding: 14px;
+}
+
+.arrow-side-label {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    color: #5a5a8a;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    display: block;
+    margin-bottom: 10px;
+}
+
+.arrow-fields {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.arrow-product-combo {
+    min-width: 140px;
+    flex: 1;
+}
+
+.arrow-connector {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 8px;
+    flex-shrink: 0;
+    color: #0176d3;
+    align-self: center;
+}
+
+.arrow-condition {
+    margin-top: 10px;
+    padding: 10px;
+    background: #ffffff;
+    border: 1px dashed #d4d2f0;
+    border-radius: 6px;
+}
+
+.arrow-condition-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.arrow-condition-label {
+    font-size: 0.625rem;
+    font-weight: 700;
+    color: #8e8cd8;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.arrow-condition-row {
+    margin-bottom: 6px;
+}
+
+.arrow-condition-row:last-child {
+    margin-bottom: 0;
+}
+
+.arrow-condition-fields {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.arrow-cond-combo  { min-width: 100px; flex: 1; }
+.arrow-cond-op     { width: 70px; flex-shrink: 0; }
+.arrow-cond-value  { min-width: 100px; flex: 1; }
+
+/* ---------- SetDefault ---------- */
+.setdefault-attr-combo {
+    min-width: 160px;
+    flex: 1;
+}
+
+.setdefault-equals {
+    font-weight: 800;
+    font-size: 1rem;
+    color: #5a5a8a;
+    padding: 0 4px;
+}
+
+.setdefault-value-input {
+    min-width: 120px;
+    flex: 1;
+}
+
+/* ---------- Rule Card ---------- */
+.rule-action-section {
+    background: #f8f8fb;
+    border: 1px solid #eceaf5;
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 12px;
+}
+
+.rule-action-fields {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.rule-action-combo { min-width: 130px; flex: 0 0 auto; }
+.rule-target-combo { min-width: 170px; flex: 0 0 auto; }
+
+.rule-attr-section {
+    margin-bottom: 12px;
+}
+
+.rule-attr-combo {
+    min-width: 160px;
+    flex: 1;
+}
+
+.rule-relation-section {
+    margin-bottom: 12px;
+}
+
+.rule-relation-combo {
+    min-width: 200px;
+}
+
+/* ---------- Rule Values / Pills ---------- */
+.rule-values-section {
+    margin-bottom: 12px;
+}
+
+.rule-values-label {
+    font-size: 0.6875rem;
+    color: #8e8cd8;
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 500;
+}
+
+.rule-values-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+.rule-value-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: linear-gradient(135deg, #f0ecff, #e8e5fa);
+    border: 1px solid #d4d0f0;
+    border-radius: 16px;
+    padding: 3px 8px 3px 12px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: #4a4680;
+    transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.rule-value-pill:hover {
+    background: linear-gradient(135deg, #e8e4ff, #ddd8f8);
+    border-color: #bfb8e8;
+}
+
+.rule-value-pill-text {
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.rule-value-add-combo {
+    max-width: 220px;
+}
+
+/* ---------- BUI Card Colors (applied via inline style) ---------- */
+/* Override border-left from inline style when present */
+
+/* ---------- Add Expression Pill ---------- */
+.add-expression-btn {
+    --slds-c-button-radius-border: 50px;
+}
