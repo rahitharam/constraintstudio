@@ -1,0 +1,50 @@
+<template>
+    <div class="constraint-studio">
+        <!-- Tab Bar -->
+        <div class="tab-bar">
+            <button class={snippetsTabClass} data-tab="snippets" onclick={handleTabChange}>Snippets</button>
+            <button class={attributesTabClass} data-tab="attributes" onclick={handleTabChange}>Attributes &amp; Variables</button>
+            <button class={propertiesTabClass} data-tab="properties" onclick={handleTabChange}>Properties</button>
+            <button class={relationshipsTabClass} data-tab="relationships" onclick={handleTabChange}>Relationships</button>
+            <button class={globalTabClass} data-tab="global" onclick={handleTabChange}>Global</button>
+        </div>
+
+        <div class="studio-container">
+            <template if:true={isSnippetsTab}>
+                <c-snippets
+                    record-id={recordId}
+                    object-api-name={objectApiName}
+                    product-context={productContext}>
+                </c-snippets>
+            </template>
+            <template if:true={isAttributesTab}>
+                <c-attributes
+                    record-id={recordId}
+                    object-api-name={objectApiName}
+                    product-context={productContext}
+                    onproductcontextrefresh={handleProductContextRefresh}>
+                </c-attributes>
+            </template>
+            <template if:true={isPropertiesTab}>
+                <c-type-annotation
+                    record-id={recordId}
+                    object-api-name={objectApiName}>
+                </c-type-annotation>
+            </template>
+            <template if:true={isRelationshipsTab}>
+                <c-relationships
+                    record-id={recordId}
+                    product-context={productContext}
+                    onproductcontextrefresh={handleProductContextRefresh}>
+                </c-relationships>
+            </template>
+            <template if:true={isGlobalTab}>
+                <div class="global-tab-content">
+                    <c-global-properties onmodechange={handleProductContextRefresh}></c-global-properties>
+                    <c-global-constants></c-global-constants>
+                    <c-extern-variables context-definition-name={contextDefinitionName}></c-extern-variables>
+                </div>
+            </template>
+        </div>
+    </div>
+</template>

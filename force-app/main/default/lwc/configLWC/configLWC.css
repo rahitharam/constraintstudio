@@ -1,0 +1,27 @@
+:host {
+    display: block;
+}
+
+.custom-card {
+    background-color: rgb(207, 233, 254);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.card-header {
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+    background-color: rgb(207, 233, 254);
+}
+
+.card-header h2 {
+    margin: 0;
+    font-weight: 700;
+    color: #080707;
+}
+
+.card-body {
+    padding: 1.5rem;
+    background-color: rgb(207, 233, 254);
+}

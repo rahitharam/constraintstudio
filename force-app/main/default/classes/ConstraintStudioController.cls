@@ -329,6 +329,30 @@ public with sharing class ConstraintStudioController {
     }
   }
 
+  // ==================== CML Visualizer ====================
+
+  @AuraEnabled
+  public static Map<String, Object> getDeployedCML() {
+    try {
+      return CMLVisualizerService.getDeployedCML();
+    } catch (Exception e) {
+      throw new AuraHandledException(
+        'Error fetching deployed CML: ' + e.getMessage()
+      );
+    }
+  }
+
+  @AuraEnabled
+  public static Map<String, Object> previewCMLModel() {
+    try {
+      return CMLVisualizerService.previewCMLModel();
+    } catch (Exception e) {
+      throw new AuraHandledException(
+        'Error previewing CML model: ' + e.getMessage()
+      );
+    }
+  }
+
   // ==================== AI / LLM ====================
 
   @AuraEnabled

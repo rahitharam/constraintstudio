@@ -12,12 +12,38 @@ import {
   CARD_COLORS
 } from "c/cmlConstants";
 
+function expressionRowHasNonEmptyLhs(e) {
+  const el = e?.lhsElement || {};
+  const mode = el.lhsMode || "attr";
+  if (mode === "formula") {
+    return !!(el.lhsFormula && String(el.lhsFormula).trim());
+  }
+  if (mode === "value") {
+    return !!String(
+      el.lhsLiteral !== undefined && el.lhsLiteral !== null
+        ? el.lhsLiteral
+        : el.lhs || ""
+    ).trim();
+  }
+  return !!(
+    (el.lhs && String(el.lhs).trim()) ||
+    (el.lhsPath && String(el.lhsPath).trim())
+  );
+}
+
 export default class VisualConstraintCard extends LightningElement {
   @api contextMap; // { attributes: [...], relations: {...} }
   @api snippetKeyword; // 'constraint' | 'require' | 'exclude' | 'message'
+  /** Passed through to expression rows for formula-field CML autocomplete */
+  @api attributeDefinitions = [];
+  @api recordId;
+  @api objectApiName;
+  /** CML body shown in the code editor; readonly preview under Grouping Logic */
+  @api previewCml = "";
 
   @track _visualState;
   @track whenExpanded = true;
+  @track codePreviewExpanded = false;
 
   @api
   get visualState() {
@@ -126,6 +152,16 @@ export default class VisualConstraintCard extends LightningElement {
     // Show for any type with multiple WHEN expressions
     const exprCount = this._visualState?.expressions?.length || 0;
     return exprCount > 1;
+  }
+
+  get codePreviewChevronIcon() {
+    return this.codePreviewExpanded
+      ? "utility:chevrondown"
+      : "utility:chevronright";
+  }
+
+  handleToggleCodePreview() {
+    this.codePreviewExpanded = !this.codePreviewExpanded;
   }
 
   get allowGroupingArrow() {
@@ -265,10 +301,9 @@ export default class VisualConstraintCard extends LightningElement {
       updated.type === "preference" &&
       (!updated.groupingLogic || updated.groupingLogic.trim() === "")
     ) {
-      const nonEmptyCount = updated.expressions.filter((e) => {
-        const lhs = e.lhsElement?.lhs || e.lhsElement?.lhsPath;
-        return lhs && lhs.trim();
-      }).length;
+      const nonEmptyCount = updated.expressions.filter((e) =>
+        expressionRowHasNonEmptyLhs(e)
+      ).length;
 
       if (nonEmptyCount >= 2) {
         updated.groupingLogic = "1 -> 2";
@@ -292,10 +327,9 @@ export default class VisualConstraintCard extends LightningElement {
 
     // For preferences: clear grouping logic if we have less than 2 non-empty expressions
     if (updated.type === "preference") {
-      const nonEmptyCount = updated.expressions.filter((e) => {
-        const lhs = e.lhsElement?.lhs || e.lhsElement?.lhsPath;
-        return lhs && lhs.trim();
-      }).length;
+      const nonEmptyCount = updated.expressions.filter((e) =>
+        expressionRowHasNonEmptyLhs(e)
+      ).length;
 
       if (nonEmptyCount < 2) {
         updated.groupingLogic = "";
@@ -310,10 +344,25 @@ export default class VisualConstraintCard extends LightningElement {
     const updated = JSON.parse(JSON.stringify(this._visualState));
     if (!updated.expressions) updated.expressions = [];
     updated.expressions.push({
-      lhsElement: { lhs: "", lhsPath: null, dataType: "", domain: [] },
+      lhsElement: {
+        lhs: "",
+        lhsPath: null,
+        dataType: "",
+        domain: [],
+        lhsMode: "attr",
+        lhsLiteral: "",
+        lhsFormula: ""
+      },
       operator: "",
-      rhsElement: { value: "" }
+      rhsElement: {
+        value: "",
+        isAttrRef: false,
+        isFormula: false,
+        attrPath: null,
+        attrName: ""
+      }
     });
+    this._syncExpressionsToConditions(updated);
     this._fireVisualChange(updated);
   }
 
@@ -330,12 +379,36 @@ export default class VisualConstraintCard extends LightningElement {
    */
   _syncExpressionsToConditions(state) {
     if (!state.expressions) return;
-    const allConds = state.expressions.map((e) => ({
-      lhs: e.lhsElement?.lhs || "",
-      lhsPath: e.lhsElement?.lhsPath || null,
-      operator: e.operator || "",
-      rhs: e.rhsElement?.value || ""
-    }));
+    const allConds = state.expressions.map((e) => {
+      const le = e.lhsElement || {};
+      const mode = le.lhsMode || "attr";
+      let lhs = "";
+      let lhsPath = null;
+      if (mode === "formula") {
+        lhs = le.lhsFormula || "";
+        lhsPath = null;
+      } else if (mode === "value") {
+        lhs =
+          le.lhsLiteral !== undefined && le.lhsLiteral !== null
+            ? le.lhsLiteral
+            : le.lhs || "";
+        lhsPath = null;
+      } else {
+        lhs = le.lhs || "";
+        lhsPath = le.lhsPath || null;
+      }
+      const rhsEl = e.rhsElement || {};
+      let rhs = "";
+      if (rhsEl.isAttrRef) {
+        const attrName = rhsEl.attrName || "";
+        rhs = rhsEl.attrPath
+          ? `${rhsEl.attrPath}.${attrName}`
+          : attrName || rhsEl.value || "";
+      } else {
+        rhs = rhsEl.value || "";
+      }
+      return { lhs, lhsPath, operator: e.operator || "", rhs };
+    });
 
     const t = state.type;
     const isConstraintType = t === "constraint" || t === "constraint-arrow";

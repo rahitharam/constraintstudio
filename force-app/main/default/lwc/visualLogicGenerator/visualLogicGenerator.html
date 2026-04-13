@@ -1,0 +1,120 @@
+<template>
+    <lightning-card title={title}>
+        <!-- <RDraw-local-notifications></RDraw-local-notifications> -->
+        <div class="slds-var-m-around_medium">
+            <lightning-layout>
+                <lightning-layout-item size="9">
+                    <div if:true={isTypeSelector}>
+                        <lightning-layout>
+                            <lightning-layout-item size="12">
+                                <div class="slds-text-heading_small slds-var-m-bottom_medium">
+                                    <p>Select the Revenue Cloud elements you want to use for generating RenderDraw Visual Logic:</p>
+                                </div>
+                                <p class="slds-text-body_regular slds-var-m-bottom_medium">
+                                    We'll find related Revenue Cloud elements such as attributes and Product Related Components to generate RenderDraw Visual Logic items. 
+                                    This will allow users to see visuals update based on their Salesforce data. 
+                                    Use the checkboxes below to select which configuration items you want to include in this process.
+                                </p>
+                                <lightning-input type="checkbox" label="Generate for Attributes" onchange={handleFetchAttributeChange} checked={generateForAttributes}></lightning-input>
+                                <lightning-input type="checkbox" label="Generate for Related Components" onchange={handleFetchRelatedComponentChange} checked={generateForProductRelatedComponents}></lightning-input>
+                            </lightning-layout-item>
+                        </lightning-layout>
+                    </div>
+                    <div if:true={isValuesSelector}>
+                        <lightning-layout multiple-rows class="container" style="max-height: 60vh; overflow-y: auto;">
+                            <template if:true={generateForAttributes}>
+                                <lightning-layout-item size="12" padding="around-small">
+                                    <div class="slds-grid slds-gutters slds-m-bottom_x-small">
+                                        <div class="slds-col">
+                                            <h2 class="slds-text-heading_medium">
+                                                Attributes ({selectedAttributeCount}/{fetchedAttributes.length})
+                                            </h2>
+                                        </div>
+                                        <div class="slds-col slds-text-align_right">
+                                            <lightning-button 
+                                                label={attributeSelectAllLabel}
+                                                variant="neutral" 
+                                                onclick={handleSelectAllAttributes}>
+                                            </lightning-button>
+                                        </div>
+                                    </div>
+                                    <template for:each={fetchedAttributesWithChecked} for:item="attribute">
+                                        <lightning-input 
+                                            data-id={attribute.Id} 
+                                            key={attribute.Id} 
+                                            type="checkbox" 
+                                            label={attribute.Name} 
+                                            checked={attribute.checked}
+                                            onchange={handleAttributeChange}>
+                                        </lightning-input>
+                                    </template> 
+                                </lightning-layout-item>
+                            </template>
+                            <template if:true={generateForProductRelatedComponents}>
+                                <lightning-layout-item size="12" padding="around-small">
+                                    <div class="slds-grid slds-gutters slds-m-bottom_x-small">
+                                        <div class="slds-col">
+                                            <h2 class="slds-text-heading_medium">
+                                                Related Components ({selectedComponentCount}/{fetchedRelatedComponentGroups.length})
+                                            </h2>
+                                        </div>
+                                        <div class="slds-col slds-text-align_right">
+                                            <lightning-button-group>
+                                                <lightning-button 
+                                                    label={componentSelectAllLabel}
+                                                    variant="neutral" 
+                                                    onclick={handleSelectAllComponents}>
+                                                </lightning-button>
+                                            </lightning-button-group>
+                                                <lightning-input 
+                                                type="toggle"
+                                                label="Generate conditions for both Added and Removed from Configuration"
+                                                message-toggle-active="On"
+                                                message-toggle-inactive="Off"
+                                                checked={generateBothConditions}
+                                                onchange={handleToggleConditions}>
+                                            </lightning-input>
+                                        </div>
+                                    </div>
+                                    <template for:each={fetchedRelatedComponentGroupsWithChecked} for:item="group">
+                                        <lightning-input 
+                                            data-id={group.id} 
+                                            key={group.id} 
+                                            type="checkbox" 
+                                            label={group.Name} 
+                                            checked={group.checked}
+                                            onchange={handleComponentGroupChange}>
+                                        </lightning-input>
+                                    </template>
+                                </lightning-layout-item>
+                            </template>
+                        </lightning-layout>
+                    </div>
+                    <div if:true={isGenerateStep}>
+                        <div class="slds-p-around_medium slds-text-align_center">
+                            <lightning-spinner alternative-text="Generating" size="medium"></lightning-spinner>
+                            <p class="slds-p-top_small slds-text-heading_small">
+                                Generating and saving visual logic RenderDraw elements...
+                            </p>
+                        </div>
+                    </div>
+                </lightning-layout-item>
+                <lightning-layout-item size="3" padding="around-small">
+                    <template if:true={hasSceneSettingsForProduct}>
+                        <div class="slds-box slds-theme_success">
+                            <lightning-icon icon-name="utility:success" size="small" class="slds-m-right_small"></lightning-icon>
+                            <span>Visual Scene Settings found for this product</span>
+                        </div>
+                    </template>
+                </lightning-layout-item>
+            </lightning-layout>
+            <div if:true={isValuesSelector}>
+                
+            </div>
+        </div>
+    <div slot="footer">
+        <lightning-button if:false={previousHidden} disabled={previousDisabled} label="Back" onclick={handleBack} class="slds-m-left_x-small"></lightning-button>
+        <lightning-button disabled={nextDisabled} label="Next" onclick={handleNext} class="slds-m-left_x-small"></lightning-button>
+        </div>  
+</lightning-card>
+</template>

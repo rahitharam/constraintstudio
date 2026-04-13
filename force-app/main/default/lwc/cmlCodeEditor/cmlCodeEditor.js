@@ -5,14 +5,120 @@ import {
   SALES_TRANSACTION_FIELDS
 } from "c/cmlConstants";
 
+const KNOWN_FUNCTIONS = new Set([
+  "sum",
+  "min",
+  "max",
+  "count",
+  "cardinality",
+  "parent",
+  "avg",
+  "strtoint",
+  "regexpreplace"
+]);
+
+function validateValueSyntax(text) {
+  if (!text || !text.trim()) return null;
+  const trimmed = text.trim();
+
+  // Domain array: ["a","b"] — validate brackets and inner quoting
+  if (trimmed.startsWith("[")) {
+    if (!trimmed.endsWith("]")) {
+      return "Missing closing bracket ]";
+    }
+    const inner = trimmed.slice(1, -1).trim();
+    if (!inner) return null; // empty array is fine
+    let inQuote = false;
+    let escaped = false;
+    for (let i = 0; i < inner.length; i++) {
+      const ch = inner[i];
+      if (escaped) {
+        escaped = false;
+        continue;
+      }
+      if (ch === "\\") {
+        escaped = true;
+        continue;
+      }
+      if (ch === '"') {
+        inQuote = !inQuote;
+      }
+    }
+    if (inQuote) return 'Unclosed quote " inside domain array';
+    return null;
+  }
+
+  // Balance check: parentheses, brackets, quotes
+  let parenDepth = 0;
+  let bracketDepth = 0;
+  let inQuote = false;
+  let escaped = false;
+  for (let i = 0; i < trimmed.length; i++) {
+    const ch = trimmed[i];
+    if (escaped) {
+      escaped = false;
+      continue;
+    }
+    if (ch === "\\") {
+      escaped = true;
+      continue;
+    }
+    if (ch === '"') {
+      inQuote = !inQuote;
+      continue;
+    }
+    if (inQuote) continue;
+    if (ch === "(") parenDepth++;
+    else if (ch === ")") {
+      parenDepth--;
+      if (parenDepth < 0) return "Extra closing parenthesis )";
+    }
+    if (ch === "[") bracketDepth++;
+    else if (ch === "]") {
+      bracketDepth--;
+      if (bracketDepth < 0) return "Extra closing bracket ]";
+    }
+  }
+  if (inQuote) return 'Unclosed quote "';
+  if (parenDepth > 0)
+    return `${parenDepth} unclosed parenthesis ${parenDepth > 1 ? "(" : "("}`;
+  if (bracketDepth > 0) return "Unclosed bracket [";
+
+  // Function call check: word( — validate known function names
+  const fnCalls = [...trimmed.matchAll(/([a-zA-Z_]\w*)\s*\(/g)];
+  for (const m of fnCalls) {
+    const fnName = m[1].toLowerCase();
+    if (
+      !KNOWN_FUNCTIONS.has(fnName) &&
+      !ALL_CML_KEYWORDS.includes(fnName)
+    ) {
+      return `Unknown function "${m[1]}"`;
+    }
+  }
+
+  // Trailing semicolon — values are expressions, not statements
+  if (trimmed.endsWith(";")) {
+    return "Remove trailing semicolon (values are expressions, not statements)";
+  }
+
+  return null;
+}
+
 export default class CmlCodeEditor extends LightningElement {
   @api attributeDefinitions = [];
   @api contextMap = null;
+  /** Compact single-line style for embedded formula fields */
+  @api compact = false;
+  /** Override default textarea placeholder */
+  @api editorPlaceholder = "";
+  /** Enable live syntax validation (shown below the editor) */
+  @api validate = false;
 
   @track showAutocomplete = false;
   @track autocompletePosition = { top: 0, left: 0 };
   @track selectedIndex = 0;
   @track internalValue = "";
+  @track validationError = "";
 
   currentWord = "";
   cursorPosition = 0;
@@ -171,11 +277,30 @@ export default class CmlCodeEditor extends LightningElement {
     return `top: ${this.autocompletePosition.top}; left: ${this.autocompletePosition.left};`;
   }
 
+  get rootClass() {
+    let cls = "code-editor-container";
+    if (this.compact) cls += " code-editor-container_compact";
+    if (this.validate && this.validationError) cls += " code-editor-container_error";
+    return cls;
+  }
+
+  get hasValidationError() {
+    return this.validate && !!this.validationError;
+  }
+
+  get textareaPlaceholder() {
+    return this.editorPlaceholder || "Enter code...";
+  }
+
   // ==================== INPUT HANDLING ====================
 
   handleInput(event) {
     this.internalValue = event.target.value;
     this.cursorPosition = event.target.selectionStart;
+
+    if (this.validate) {
+      this.validationError = validateValueSyntax(this.internalValue) || "";
+    }
 
     this.dispatchEvent(
       new CustomEvent("change", {
@@ -266,6 +391,20 @@ export default class CmlCodeEditor extends LightningElement {
           detail: { attributeName, searchTerm: this.currentWord }
         })
       );
+      return;
+    }
+
+    // === Priority 1b: Attributes inside relation.count( | sum( | min( | max( ===
+    const aggAttrResult = this._resolveRelationAggregateAttrCompletion(
+      beforeCursor
+    );
+    if (aggAttrResult && aggAttrResult.options.length > 0) {
+      this._completionMode = aggAttrResult.mode;
+      this._rawContextualOptions = aggAttrResult.options;
+      this.selectedIndex = 0;
+      this.currentWord = aggAttrResult.partial;
+      this.calculateAutocompletePosition(textarea);
+      this.showAutocomplete = true;
       return;
     }
 
@@ -511,24 +650,59 @@ export default class CmlCodeEditor extends LightningElement {
       // Flat mode validation: chain must have brackets (can't suggest after bare relation name)
       // Exception: allow "relName." for body variable access (e.g., "location.caStateCount")
       if (this.contextMap?.relations && !chainStr.includes("[")) {
-        const bareRelName = chainStr.toLowerCase();
-        const rel = this.contextMap?.relations?.[bareRelName];
-        if (rel?.bodyVariables?.length > 0) {
-          const searchTerm = partial.toLowerCase();
-          const bodyVarOptions = rel.bodyVariables
+        const rel =
+          this.contextMap.relations[chainStr] ||
+          this.contextMap.relations[chainStr.toLowerCase()];
+        if (rel) {
+          const searchTerm = (partial || "").toLowerCase();
+          const aggregateFns = ["count", "sum", "min", "max", "cardinality"];
+          const aggregateOpts = aggregateFns
             .filter(
-              (bv) => !searchTerm || bv.name.toLowerCase().includes(searchTerm)
+              (fn) =>
+                !searchTerm ||
+                fn.startsWith(searchTerm) ||
+                fn.includes(searchTerm)
             )
-            .map((bv) =>
+            .map((fn) =>
               this._makeOption(
-                bv.name,
-                "Computed: " + bv.expression,
-                "#059669",
-                "bvar"
+                `${fn}(`,
+                "Aggregate on relation",
+                "#047d56",
+                "fn"
               )
             );
-          if (bodyVarOptions.length > 0) {
-            return { mode: "dot", partial, options: bodyVarOptions };
+          const bodyVarOptions =
+            rel.bodyVariables?.length > 0
+              ? rel.bodyVariables
+                  .filter(
+                    (bv) =>
+                      !searchTerm ||
+                      bv.name.toLowerCase().includes(searchTerm)
+                  )
+                  .map((bv) =>
+                    this._makeOption(
+                      bv.name,
+                      "Computed: " + bv.expression,
+                      "#059669",
+                      "bvar"
+                    )
+                  )
+              : [];
+          const targetAttrs = this._collectRelationTargetAttributes(rel);
+          const attrVarOpts = targetAttrs
+            .filter(
+              (a) =>
+                !searchTerm ||
+                (a.name && a.name.toLowerCase().includes(searchTerm))
+            )
+            .map((a) => this._makeAttrOrVarOption(a));
+          const options = [
+            ...aggregateOpts,
+            ...attrVarOpts,
+            ...bodyVarOptions
+          ];
+          if (options.length > 0) {
+            return { mode: "dot", partial, options };
           }
         }
         return null;
@@ -635,6 +809,114 @@ export default class CmlCodeEditor extends LightningElement {
     }
 
     return null;
+  }
+
+  /**
+   * Suggest child attributes when the cursor is inside the first argument of
+   * relation.count( | sum( | min( | max( … ), e.g. fesbageneratorset.count(Vol|
+   */
+  _resolveRelationAggregateAttrCompletion(beforeCursor) {
+    if (!this.contextMap?.relations) return null;
+
+    const re = /([\w]+)\.(count|sum|min|max|cardinality)\s*\(/gi;
+    let m;
+    let relName = null;
+    let contentStart = -1;
+    while ((m = re.exec(beforeCursor)) !== null) {
+      relName = m[1];
+      contentStart = m.index + m[0].length;
+    }
+    if (contentStart === -1 || !relName) return null;
+
+    const afterOpen = beforeCursor.substring(contentStart);
+    let depth = 1;
+    let inQuote = false;
+    let escaped = false;
+    for (let i = 0; i < afterOpen.length; i++) {
+      const c = afterOpen[i];
+      if (escaped) {
+        escaped = false;
+        continue;
+      }
+      if (c === "\\") {
+        escaped = true;
+        continue;
+      }
+      if (c === '"') {
+        inQuote = !inQuote;
+        continue;
+      }
+      if (inQuote) continue;
+      if (c === "(") depth++;
+      else if (c === ")") {
+        depth--;
+        if (depth === 0) return null;
+      }
+    }
+
+    if (/==/.test(afterOpen)) return null;
+
+    const partialMatch = afterOpen.match(/([\w]*)$/);
+    if (!partialMatch) return null;
+    const partial = partialMatch[1];
+
+    const relNode =
+      this.contextMap.relations[relName] ||
+      this.contextMap.relations[relName.toLowerCase()];
+    const targetAttrs = this._collectRelationTargetAttributes(relNode);
+    if (!targetAttrs.length) return null;
+
+    const search = partial.toLowerCase();
+    const opts = targetAttrs
+      .filter(
+        (a) => !search || (a.name && a.name.toLowerCase().includes(search))
+      )
+      .map((a) => this._makeAttrOrVarOption(a, true));
+    if (opts.length === 0) return null;
+    return { mode: "agg-attr", partial, options: opts };
+  }
+
+  /** Attributes on a relation's target type (includes classification subtypes). */
+  _collectRelationTargetAttributes(relNode) {
+    if (!relNode) return [];
+    const byName = new Map();
+    const add = (attrs) => {
+      if (!attrs) return;
+      for (const a of attrs) {
+        if (!a?.name) continue;
+        const prev = byName.get(a.name);
+        if (!prev) {
+          byName.set(a.name, { ...a });
+        } else if (a.isVariable && !prev.isVariable) {
+          byName.set(a.name, { ...prev, isVariable: true });
+        }
+      }
+    };
+    add(relNode.attributes);
+    if (relNode.subtypes) {
+      for (const st of Object.values(relNode.subtypes)) {
+        add(st.attributes);
+      }
+    }
+    return [...byName.values()];
+  }
+
+  /** Autocomplete row for a bundle/product attribute or user variable. */
+  _makeAttrOrVarOption(a, inAggregate = false) {
+    const isVar = !!a.isVariable;
+    const label = inAggregate
+      ? isVar
+        ? "Variable (in aggregate)"
+        : "Attribute (in aggregate)"
+      : isVar
+        ? "Variable"
+        : "Attribute";
+    return this._makeOption(
+      a.name,
+      label,
+      isVar ? "#7e3af2" : "#0176d3",
+      isVar ? "var" : "attr"
+    );
   }
 
   // Walk a chain string through the context map, returning the resolved node.
@@ -970,7 +1252,29 @@ export default class CmlCodeEditor extends LightningElement {
     const attr = (this.contextMap.attributes || []).find(
       (a) => a.name === attrName
     );
-    if (attr && attr.domain && attr.domain.length > 0) return attr.domain;
+    if (attr?.domain?.length) return attr.domain;
+
+    if (this.contextMap.relations) {
+      for (const rel of Object.values(this.contextMap.relations)) {
+        const nested = this._findAttributeDomainOnNode(rel, attrName);
+        if (nested?.length) return nested;
+      }
+    }
+    return null;
+  }
+
+  _findAttributeDomainOnNode(node, attrName) {
+    if (!node) return null;
+    if (node.attributes?.length) {
+      const hit = node.attributes.find((a) => a.name === attrName);
+      if (hit?.domain?.length) return hit.domain;
+    }
+    if (node.subtypes) {
+      for (const st of Object.values(node.subtypes)) {
+        const d = this._findAttributeDomainOnNode(st, attrName);
+        if (d?.length) return d;
+      }
+    }
     return null;
   }
 
@@ -985,9 +1289,11 @@ export default class CmlCodeEditor extends LightningElement {
     const currentLine = lines.length;
     const currentColumn = lines[lines.length - 1].length;
 
+    const lineHeight = this.compact ? 22 : 24;
+    const charWidth = this.compact ? 7.5 : 8;
     this.autocompletePosition = {
-      top: currentLine * 24 + "px",
-      left: Math.min(currentColumn * 8, 200) + "px"
+      top: currentLine * lineHeight + "px",
+      left: Math.min(currentColumn * charWidth, 200) + "px"
     };
   }
 
@@ -1028,7 +1334,8 @@ export default class CmlCodeEditor extends LightningElement {
       suffix = insideQuote ? "" : "]";
     } else if (
       this._completionMode === "relation" ||
-      this._completionMode === "dot"
+      this._completionMode === "dot" ||
+      this._completionMode === "agg-attr"
     ) {
       const wordMatch = beforeCursor.match(/[\w]*$/);
       wordStart = wordMatch ? cursorPos - wordMatch[0].length : cursorPos;
@@ -1282,6 +1589,9 @@ export default class CmlCodeEditor extends LightningElement {
   }
 
   handleBlur() {
+    if (this.validate) {
+      this.validationError = validateValueSyntax(this.internalValue) || "";
+    }
     this.dispatchEvent(
       new CustomEvent("cmlblur", { bubbles: true, composed: true })
     );

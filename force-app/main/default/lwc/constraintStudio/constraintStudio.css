@@ -1,0 +1,52 @@
+.constraint-studio {
+    height: 100%;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.studio-container {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    border: 1px solid #dddbda;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+/* Tab Bar */
+.tab-bar {
+    display: flex;
+    border-bottom: 2px solid #dddbda;
+    background-color: #ffffff;
+}
+
+.tab-button {
+    padding: 10px 20px;
+    border: none;
+    background: none;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #706e6b;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -2px;
+    transition: color 0.15s, border-color 0.15s;
+}
+
+.tab-button:hover {
+    color: #3e3e3c;
+    background-color: #f3f2f2;
+}
+
+.tab-button.active {
+    color: #0176d3;
+    border-bottom-color: #0176d3;
+}
+
+.global-tab-content {
+    flex: 1;
+    padding: 16px;
+    overflow-y: auto;
+    background-color: #fafaf9;
+}

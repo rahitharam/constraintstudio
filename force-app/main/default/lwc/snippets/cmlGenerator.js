@@ -110,9 +110,7 @@ function generateConstraintCml(state) {
   // New format: expressions + groupingLogic
   if (state.expressions && state.expressions.length > 0) {
     const hasContent = state.expressions.some(
-      (e) =>
-        (e.lhsElement && (e.lhsElement.lhs || e.lhsElement.lhsPath)) ||
-        e.operator
+      (e) => expressionRowHasLhsContent(e) || e.operator
     );
     if (hasContent) {
       return generateConstraintFromExpressions(state);
@@ -145,20 +143,39 @@ function generateConstraintCml(state) {
 }
 
 /**
+ * Format LHS from visual lhsElement (attr path, literal value, or raw formula).
+ */
+function formatLhsFromElement(el) {
+  if (!el) return "";
+  const mode = el.lhsMode || "attr";
+  if (mode === "formula") {
+    return String(el.lhsFormula || "").trim();
+  }
+  if (mode === "value") {
+    const lit =
+      el.lhsLiteral !== undefined && el.lhsLiteral !== null
+        ? String(el.lhsLiteral)
+        : String(el.lhs || "");
+    return _formatRhsValue(lit, el.lhsValueDataType || "string");
+  }
+  if (el.lhsPath && el.lhs) {
+    return `${el.lhsPath}.${el.lhs}`;
+  }
+  if (el.lhsPath) {
+    return el.lhsPath;
+  }
+  return el.lhs || "";
+}
+
+/**
  * Format a single expression element as CML text.
- * Supports both literal values and attribute-reference RHS (isAttrRef=true).
+ * LHS: attr (dropdown), value (literal), or formula (raw CML).
+ * RHS: value (quoted literals), attr reference, or formula (raw).
  */
 function formatExpression(expr) {
   if (!expr) return "";
   const el = expr.lhsElement || {};
-  let lhs = "";
-  if (el.lhsPath && el.lhs) {
-    lhs = `${el.lhsPath}.${el.lhs}`;
-  } else if (el.lhsPath) {
-    lhs = el.lhsPath;
-  } else {
-    lhs = el.lhs || "";
-  }
+  const lhs = formatLhsFromElement(el);
   if (!lhs) return "";
 
   if (!expr.operator) return lhs;
@@ -175,10 +192,33 @@ function formatExpression(expr) {
   }
 
   const rhs = rhsEl.value || "";
+  if (rhsEl.isFormula) {
+    if (expr.operator === "in") return `${lhs} in ${rhs}`;
+    return `${lhs} ${expr.operator} ${rhs}`;
+  }
   if (expr.operator === "in") {
     return `${lhs} in ${rhs}`;
   }
   return `${lhs} ${expr.operator} ${_formatRhsValue(rhs, el.dataType)}`;
+}
+
+function expressionRowHasLhsContent(e) {
+  const el = e?.lhsElement || {};
+  const mode = el.lhsMode || "attr";
+  if (mode === "formula") {
+    return !!(el.lhsFormula && String(el.lhsFormula).trim());
+  }
+  if (mode === "value") {
+    return !!String(
+      el.lhsLiteral !== undefined && el.lhsLiteral !== null
+        ? el.lhsLiteral
+        : el.lhs || ""
+    ).trim();
+  }
+  return !!(
+    (el.lhs && String(el.lhs).trim()) ||
+    (el.lhsPath && String(el.lhsPath).trim())
+  );
 }
 
 /**
@@ -444,9 +484,7 @@ function generatePreferenceCml(state) {
   // New format: expressions + grouping logic
   if (state.expressions && state.expressions.length > 0) {
     const hasContent = state.expressions.some(
-      (e) =>
-        (e.lhsElement && (e.lhsElement.lhs || e.lhsElement.lhsPath)) ||
-        e.operator
+      (e) => expressionRowHasLhsContent(e) || e.operator
     );
     if (hasContent) {
       return generatePreferenceFromExpressions(state);

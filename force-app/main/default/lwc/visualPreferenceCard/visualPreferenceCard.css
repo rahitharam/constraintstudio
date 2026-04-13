@@ -1,0 +1,84 @@
+.preference-card {
+    padding: 16px;
+    background-color: #fffbf0;
+    border: 1px solid #ffa726;
+    border-radius: 4px;
+}
+
+.preference-header {
+    margin-bottom: 16px;
+}
+
+.preference-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #dd7a01;
+    margin: 0 0 8px 0;
+}
+
+.preference-description {
+    font-size: 14px;
+    color: #3e3e3c;
+    margin: 0;
+}
+
+.preference-body {
+    margin-bottom: 16px;
+}
+
+.preference-row {
+    margin-bottom: 12px;
+}
+
+.preference-input {
+    width: 100%;
+}
+
+.preference-separator {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin: 16px 0;
+    color: #dd7a01;
+}
+
+.preference-operator {
+    font-size: 24px;
+    font-weight: bold;
+}
+
+.preference-label {
+    font-size: 14px;
+    font-style: italic;
+}
+
+.preference-examples {
+    padding-top: 16px;
+    border-top: 1px solid #ffa726;
+}
+
+.examples-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #3e3e3c;
+    margin: 0 0 8px 0;
+}
+
+.examples-list {
+    margin: 0;
+    padding-left: 20px;
+    font-size: 13px;
+    color: #3e3e3c;
+}
+
+.examples-list li {
+    margin-bottom: 4px;
+}
+
+.examples-list code {
+    background-color: #f3f2f2;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-family: 'Courier New', monospace;
+}

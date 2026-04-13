@@ -391,3 +391,62 @@
 .add-expression-btn {
     --slds-c-button-radius-border: 50px;
 }
+
+/* ---------- Readonly CML preview (matches code editor body) ---------- */
+.visual-code-preview {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid #ebebeb;
+}
+
+.visual-code-preview-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    margin: 0;
+    padding: 4px 0;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    font: inherit;
+    color: #3e3e3c;
+    text-align: left;
+    border-radius: 4px;
+}
+
+.visual-code-preview-header:hover {
+    color: #0070d2;
+}
+
+.visual-code-preview-header:focus {
+    outline: 2px solid #0070d2;
+    outline-offset: 2px;
+}
+
+.visual-code-preview-chevron {
+    flex-shrink: 0;
+    --sds-c-icon-color-foreground-default: currentColor;
+}
+
+.visual-code-preview-label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #706e6b;
+}
+
+.visual-code-preview-body {
+    margin: 10px 0 0;
+    padding: 12px 14px;
+    background: #f7f9fc;
+    border: 1px solid #e5e5e5;
+    border-radius: 6px;
+    font-family: Consolas, Menlo, Monaco, "Courier New", monospace;
+    font-size: 0.75rem;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 280px;
+    overflow: auto;
+    color: #032d60;
+}

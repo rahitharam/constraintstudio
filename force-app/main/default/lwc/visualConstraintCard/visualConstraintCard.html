@@ -21,6 +21,9 @@
               index={expr._index}
               tree={hierarchicalTree}
               context-map={contextMap}
+              attribute-definitions={attributeDefinitions}
+              record-id={recordId}
+              object-api-name={objectApiName}
               show-delete={showDeleteExpression}
               show-protect={isConstraintType}
               onexpressionchange={handleExpressionChange}
@@ -52,6 +55,26 @@
           >
           </c-grouping-logic-input>
         </template>
+
+        <div class="visual-code-preview">
+          <button
+            type="button"
+            class="visual-code-preview-header"
+            onclick={handleToggleCodePreview}
+            aria-expanded={codePreviewExpanded}
+          >
+            <lightning-icon
+              icon-name={codePreviewChevronIcon}
+              size="x-small"
+              alternative-text=""
+              class="visual-code-preview-chevron"
+            ></lightning-icon>
+            <span class="visual-code-preview-label">Code</span>
+          </button>
+          <template if:true={codePreviewExpanded}>
+            <pre class="visual-code-preview-body">{previewCml}</pre>
+          </template>
+        </div>
 
         <!-- ==================== Type-Specific Payload ==================== -->
 

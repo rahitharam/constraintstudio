@@ -84,7 +84,7 @@ export default class CmlGeneratorButton extends LightningElement {
   }
 
   get statusLabel() {
-    return this.isActive ? "Active" : "Inactive";
+    return this.isActive ? "Active" : "Disabled";
   }
 
   get statusClass() {

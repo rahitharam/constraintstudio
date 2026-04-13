@@ -38,6 +38,31 @@ import saveVariableSnippet from "@salesforce/apex/ConstraintStudioController.sav
 import { parseCml } from "./cmlParser";
 import { generateCml } from "./cmlGenerator";
 
+/** Active flag + CML body for list views — does not mutate snippet editor state. */
+function readAnnotationActiveAndBody(cmlText) {
+  if (!cmlText) {
+    return { isActive: true, cmlCode: "" };
+  }
+  const annotationMatch = cmlText.match(/^@\(([^)]+)\)\s*/);
+  if (!annotationMatch) {
+    return { isActive: true, cmlCode: cmlText };
+  }
+  let isActive = true;
+  const parts = annotationMatch[1].split(",").map((p) => p.trim());
+  parts.forEach((part) => {
+    const eqIdx = part.indexOf("=");
+    if (eqIdx === -1) return;
+    const key = part.substring(0, eqIdx).trim();
+    let val = part.substring(eqIdx + 1).trim();
+    val = val.replace(/^["']|["']$/g, "");
+    if (key === "active") {
+      isActive = val === "true";
+    }
+  });
+  const cmlCode = cmlText.substring(annotationMatch[0].length);
+  return { isActive, cmlCode };
+}
+
 export default class Snippets extends LightningElement {
   @api recordId;
   @api objectApiName;
@@ -73,7 +98,7 @@ export default class Snippets extends LightningElement {
         }
       }, 0);
     }
-    if (value && this.showCMLEditor && this.selectedSnippet) {
+    if (value && this.selectedSnippet) {
       this.loadAiSuggestionPhrase();
       this.loadAiQuickTemplate();
     }
@@ -151,7 +176,6 @@ export default class Snippets extends LightningElement {
   @track varEditorAnnotations = [];
   @track isVarEnabled = true;
   @track isSavingVariable = false;
-  @track showVarValueSuggestions = false;
   @track variablesSectionExpanded = true;
   @track editLabel = "";
   @track editDescription = "";
@@ -159,7 +183,8 @@ export default class Snippets extends LightningElement {
   @track editEndDate = "";
   @track editCML = "";
   @track isActive = true;
-  @track showCMLEditor = false;
+  /** Transaction Scope (Virtual bundle): when true, rule also applies at group level. Stored as @(applicableToGroups=true). */
+  @track applicableToGroups = false;
   @track visualState = null;
   @track isParseableVisual = true;
   _rawCml = "";
@@ -469,8 +494,16 @@ export default class Snippets extends LightningElement {
       : "utility:chevronright";
   }
 
-  get cmlToggleLabel() {
-    return "Editor mode";
+  get isTransactionScopeRules() {
+    return (
+      this.objectApiName === "Product2" &&
+      this._productContext?.isVirtualProduct === true
+    );
+  }
+
+  /** Show only on Transaction Scope Rules, when editing a snippet in Visual mode. */
+  get showApplicableToGroupsCheckbox() {
+    return this.isTransactionScopeRules && this.hasSelectedSnippet;
   }
 
   handleContextToggle() {
@@ -644,11 +677,23 @@ export default class Snippets extends LightningElement {
         if (node.childProductTypes) {
           node.childProductTypes.forEach((subtype) => {
             const subtypeKey = subtype.typeName.toLowerCase();
+            const stAttrs = [...(subtype.attributes || [])];
+            if (subtype.variables?.length) {
+              for (const v of subtype.variables) {
+                const parsed = parseVariableCml(v.cml);
+                stAttrs.push({
+                  name: v.name,
+                  dataType: parsed.dataType,
+                  domain: parsed.domain || [],
+                  isVariable: true
+                });
+              }
+            }
             classRel.subtypes[subtypeKey] = {
               id: subtype.id,
               typeName: subtype.typeName,
               name: subtype.name,
-              attributes: subtype.attributes || [] // Product-specific attributes from backend
+              attributes: stAttrs
             };
           });
         }
@@ -706,7 +751,8 @@ export default class Snippets extends LightningElement {
           pAttrs.push({
             name: v.name,
             dataType: parsed.dataType,
-            domain: parsed.domain || []
+            domain: parsed.domain || [],
+            isVariable: true
           });
         }
       }
@@ -829,8 +875,8 @@ export default class Snippets extends LightningElement {
     if (tmpl) {
       this.editCML = tmpl.cml;
       this._rawCml = tmpl.cml;
+      this._syncCmlToVisual();
       if (tmpl.cml) this._highlightCodeEditor();
-      this.aiSectionExpanded = false;
       if ((this.editCML || "").trim()) {
         this._autoSuggestLabel(true);
       }
@@ -897,6 +943,12 @@ export default class Snippets extends LightningElement {
     return this.codeEditorHighlight
       ? "code-editor code-editor-highlight"
       : "code-editor";
+  }
+
+  get visualEditorContainerClass() {
+    return this.codeEditorHighlight
+      ? "visual-editor visual-editor-highlight"
+      : "visual-editor";
   }
 
   /**
@@ -1665,9 +1717,10 @@ export default class Snippets extends LightningElement {
   _detectSnippetKeyword() {
     if (!this.selectedSnippet) return "constraint";
     const id = this.selectedSnippet.Id;
-    // Detect actual CML keyword from the snippet's content
+    // Detect actual CML keyword from the snippet's content (do not call parseActiveAnnotation — it mutates editor state)
     const cml = (this.selectedSnippet.CML__c || "").trim();
-    const { cmlCode } = this.parseActiveAnnotation(cml);
+    const ann = cml.match(/^@\(([^)]+)\)\s*/);
+    const cmlCode = ann ? cml.substring(ann[0].length) : cml;
     const body = cmlCode.trim().toLowerCase();
     // Table constraint detection
     if (
@@ -1726,63 +1779,96 @@ export default class Snippets extends LightningElement {
     return this._detectSnippetKeyword() === "setdefault";
   }
 
-  /** Show Soft Constraint checkbox only when snippet is in the constraints section */
-  get showSoftConstraintCheckbox() {
+  /** Constraint / Soft (preference) / Tabular — same visibility as legacy checkbox bar */
+  get showConstraintKindRadios() {
     if (!this.selectedSnippet) return false;
     const kw = this._detectSnippetKeyword();
     return kw === "constraint" || kw === "preference" || kw === "table";
   }
 
-  /** Show Tabular checkbox only when in constraints section AND not a preference */
-  get showTabularCheckbox() {
-    if (!this.selectedSnippet) return false;
-    const kw = this._detectSnippetKeyword();
-    return (kw === "constraint" || kw === "table") && !this.isSoftConstraint;
+  /** @deprecated use showConstraintKindRadios */
+  get showSoftConstraintCheckbox() {
+    return this.showConstraintKindRadios;
   }
 
-  /** Show Configure Default checkbox only when snippet is in the autoInclude section */
-  get showConfigureDefaultCheckbox() {
+  get constraintKindClassConstraint() {
+    const kw = this._detectSnippetKeyword();
+    const on = kw === "constraint";
+    return `constraint-kind-option${on ? " constraint-kind-option_selected" : ""}`;
+  }
+
+  get constraintKindClassPreference() {
+    const kw = this._detectSnippetKeyword();
+    const on = kw === "preference";
+    return `constraint-kind-option${on ? " constraint-kind-option_selected" : ""}`;
+  }
+
+  get constraintKindClassTable() {
+    const kw = this._detectSnippetKeyword();
+    const on = kw === "table";
+    return `constraint-kind-option${on ? " constraint-kind-option_selected" : ""}`;
+  }
+
+  get isConstraintKindConstraint() {
+    return this._detectSnippetKeyword() === "constraint";
+  }
+
+  get isConstraintKindPreference() {
+    return this._detectSnippetKeyword() === "preference";
+  }
+
+  get isConstraintKindTable() {
+    return this._detectSnippetKeyword() === "table";
+  }
+
+  /** Require vs Configure Default — same row as Constraints radios, for autoInclude snippets */
+  get showAutoIncludeKindRadios() {
     if (!this.selectedSnippet) return false;
     const kw = this._detectSnippetKeyword();
     return kw === "require" || kw === "setdefault";
   }
 
-  // ==================== CHECKBOX HANDLERS ====================
+  get autoIncludeKindClassRequire() {
+    const on = this._detectSnippetKeyword() === "require";
+    return `constraint-kind-option${on ? " constraint-kind-option_selected" : ""}`;
+  }
 
-  handleSoftConstraintToggle(event) {
-    const checked = event.target.checked;
-    if (checked) {
-      // constraint -> preference: rewrite keyword
-      const cml = (this.editCML || "").trim();
-      const newCml = cml.replace(/^constraint\s*\(/, "preference(")
-        || "preference();";
-      this.editCML = newCml;
-      this._rawCml = newCml;
-    } else {
-      // preference -> constraint: rewrite keyword
-      const cml = (this.editCML || "").trim();
-      const newCml = cml.replace(/^preference\s*\(/, "constraint(")
-        || "constraint();";
-      this.editCML = newCml;
-      this._rawCml = newCml;
+  get autoIncludeKindClassSetdefault() {
+    const on = this._detectSnippetKeyword() === "setdefault";
+    return `constraint-kind-option${on ? " constraint-kind-option_selected" : ""}`;
+  }
+
+  get isAutoIncludeKindRequire() {
+    return this._detectSnippetKeyword() === "require";
+  }
+
+  get isAutoIncludeKindSetdefault() {
+    return this._detectSnippetKeyword() === "setdefault";
+  }
+
+  // ==================== CONSTRAINT KIND (constraint / preference / table) ====================
+
+  _persistSnippetCmlFromEditor() {
+    if (!this.selectedSnippet) return;
+    const { isActive } = this.parseActiveAnnotation(this.selectedSnippet.CML__c || "");
+    const annotationParts = [`active=${isActive}`];
+    this.annotations.forEach((ann) => {
+      if (ann.key && ann.value !== undefined && ann.value !== "") {
+        annotationParts.push(`${ann.key}="${ann.value}"`);
+      }
+    });
+    if (this.isTransactionScopeRules && this.applicableToGroups) {
+      annotationParts.push("applicableToGroups=true");
     }
-    // Update the persisted CML on the snippet object so _detectSnippetKeyword works
-    if (this.selectedSnippet) {
-      const { isActive } = this.parseActiveAnnotation(this.selectedSnippet.CML__c || "");
-      const annotationParts = [`active=${isActive}`];
-      this.annotations.forEach((ann) => {
-        if (ann.key && ann.value !== undefined && ann.value !== "") {
-          annotationParts.push(`${ann.key}="${ann.value}"`);
-        }
-      });
-      this.selectedSnippet = {
-        ...this.selectedSnippet,
-        CML__c: `@(${annotationParts.join(", ")})\n${this.editCML}`
-      };
-    }
+    this.selectedSnippet = {
+      ...this.selectedSnippet,
+      CML__c: `@(${annotationParts.join(", ")})\n${this.editCML}`
+    };
+  }
+
+  _afterConstraintKindChange() {
     this._syncCmlToVisual();
     this.groupSnippets();
-    // Reset AI caches since keyword changed
     if (this.selectedSnippet) {
       this._aiSuggestionCache.delete(this.selectedSnippet.Id);
       this._aiTemplateCache.delete(this.selectedSnippet.Id);
@@ -1790,87 +1876,88 @@ export default class Snippets extends LightningElement {
     this.aiSuggestedPlaceholder = "";
     this.aiQuickTemplate = null;
     this.templateCarouselIndex = 0;
+  }
+
+  handleConstraintKindRadio(event) {
+    const next = event.target.value;
+    const cur = this._detectSnippetKeyword();
+    if (next === cur) return;
+
+    if (next === "constraint") {
+      if (cur === "preference") {
+        const cml = (this.editCML || "").trim();
+        const newCml =
+          cml.replace(/^preference\s*\(/, "constraint(") || "constraint();";
+        this.editCML = newCml;
+        this._rawCml = newCml;
+      } else if (cur === "table") {
+        const restored = this._preTabularCml || "constraint();";
+        this.editCML = restored;
+        this._rawCml = restored;
+        this._preTabularCml = "";
+      }
+    } else if (next === "preference") {
+      if (cur === "table") {
+        const cml = (this.editCML || "").trim();
+        const newCml =
+          cml.replace(/^constraint\s*\(/, "preference(") || "preference();";
+        this.editCML = newCml;
+        this._rawCml = newCml;
+        this._preTabularCml = "";
+      } else if (cur === "constraint") {
+        const cml = (this.editCML || "").trim();
+        const newCml =
+          cml.replace(/^constraint\s*\(/, "preference(") || "preference();";
+        this.editCML = newCml;
+        this._rawCml = newCml;
+      }
+    } else if (next === "table") {
+      if (cur !== "table") {
+        this._preTabularCml = this.editCML || "";
+        const emptyCml = "constraint(\n    table()\n);";
+        this.editCML = emptyCml;
+        this._rawCml = emptyCml;
+      }
+    }
+
+    this._persistSnippetCmlFromEditor();
+    this._afterConstraintKindChange();
+  }
+
+  // ==================== CHECKBOX HANDLERS (legacy — radios replace these for constraints) ====================
+
+  handleSoftConstraintToggle(event) {
+    const checked = event.target.checked;
+    if (checked) {
+      this.handleConstraintKindRadio({ target: { value: "preference" } });
+    } else {
+      this.handleConstraintKindRadio({ target: { value: "constraint" } });
+    }
   }
 
   handleTabularToggle(event) {
     const checked = event.target.checked;
     if (checked) {
-      // Cache current CML before switching to table mode
-      this._preTabularCml = this.editCML || "";
-      // Reset to empty table constraint
-      const emptyCml = "constraint(\n    table()\n);";
-      this.editCML = emptyCml;
-      this._rawCml = emptyCml;
+      this.handleConstraintKindRadio({ target: { value: "table" } });
     } else {
-      // Restore pre-table CML
-      const restored = this._preTabularCml || "constraint();";
-      this.editCML = restored;
-      this._rawCml = restored;
-      this._preTabularCml = "";
+      this.handleConstraintKindRadio({ target: { value: "constraint" } });
     }
-    // Update snippet object
-    if (this.selectedSnippet) {
-      const { isActive } = this.parseActiveAnnotation(this.selectedSnippet.CML__c || "");
-      const annotationParts = [`active=${isActive}`];
-      this.annotations.forEach((ann) => {
-        if (ann.key && ann.value !== undefined && ann.value !== "") {
-          annotationParts.push(`${ann.key}="${ann.value}"`);
-        }
-      });
-      this.selectedSnippet = {
-        ...this.selectedSnippet,
-        CML__c: `@(${annotationParts.join(", ")})\n${this.editCML}`
-      };
-    }
-    this._syncCmlToVisual();
-    this.groupSnippets();
-    // Reset AI caches
-    if (this.selectedSnippet) {
-      this._aiSuggestionCache.delete(this.selectedSnippet.Id);
-      this._aiTemplateCache.delete(this.selectedSnippet.Id);
-    }
-    this.aiSuggestedPlaceholder = "";
-    this.aiQuickTemplate = null;
-    this.templateCarouselIndex = 0;
   }
 
-  handleConfigureDefaultToggle(event) {
-    const checked = event.target.checked;
-    if (checked) {
-      // require -> setdefault: reset to empty setdefault
-      const emptyCml = "setdefault();";
-      this.editCML = emptyCml;
-      this._rawCml = emptyCml;
+  handleAutoIncludeKindRadio(event) {
+    const next = event.target.value;
+    const cur = this._detectSnippetKeyword();
+    if (next === cur) return;
+
+    if (next === "setdefault") {
+      this.editCML = "setdefault();";
+      this._rawCml = "setdefault();";
     } else {
-      // setdefault -> require: reset to empty require
-      const emptyCml = "require();";
-      this.editCML = emptyCml;
-      this._rawCml = emptyCml;
+      this.editCML = "require();";
+      this._rawCml = "require();";
     }
-    // Update snippet object
-    if (this.selectedSnippet) {
-      const { isActive } = this.parseActiveAnnotation(this.selectedSnippet.CML__c || "");
-      const annotationParts = [`active=${isActive}`];
-      this.annotations.forEach((ann) => {
-        if (ann.key && ann.value !== undefined && ann.value !== "") {
-          annotationParts.push(`${ann.key}="${ann.value}"`);
-        }
-      });
-      this.selectedSnippet = {
-        ...this.selectedSnippet,
-        CML__c: `@(${annotationParts.join(", ")})\n${this.editCML}`
-      };
-    }
-    this._syncCmlToVisual();
-    this.groupSnippets();
-    // Reset AI caches
-    if (this.selectedSnippet) {
-      this._aiSuggestionCache.delete(this.selectedSnippet.Id);
-      this._aiTemplateCache.delete(this.selectedSnippet.Id);
-    }
-    this.aiSuggestedPlaceholder = "";
-    this.aiQuickTemplate = null;
-    this.templateCarouselIndex = 0;
+    this._persistSnippetCmlFromEditor();
+    this._afterConstraintKindChange();
   }
 
   _getPlaceholderContext() {
@@ -2195,7 +2282,7 @@ export default class Snippets extends LightningElement {
       const isEnabled = isSnippetEnabled(snippet.CML__c);
 
       // Parse active state and get the CML body (strip annotation)
-      const { isActive, cmlCode } = this.parseActiveAnnotation(
+      const { isActive, cmlCode } = readAnnotationActiveAndBody(
         snippet.CML__c || ""
       );
       // Use the CML body (after annotation) to classify — prevents keyword substrings
@@ -2210,7 +2297,7 @@ export default class Snippets extends LightningElement {
         ...snippet,
         isSelected: itemClass,
         _isActive: isActive,
-        _statusBadge: isActive ? "Active" : "Inactive",
+        _statusBadge: isActive ? "Enabled" : "Disabled",
         _statusClass: isActive ? "status-active" : "status-inactive"
       };
 
@@ -2281,8 +2368,20 @@ export default class Snippets extends LightningElement {
       if (parsed.type === "constraint" || parsed.type === "preference") {
         if (parsed.expressions && parsed.expressions.length > 0) {
           const hasContent = parsed.expressions.some((e) => {
-            const lhs = e.lhsElement?.lhs || e.lhsElement?.lhsPath;
-            return lhs && lhs.trim();
+            const el = e.lhsElement || {};
+            const mode = el.lhsMode || "attr";
+            if (mode === "formula") {
+              return !!(el.lhsFormula && String(el.lhsFormula).trim());
+            }
+            if (mode === "value") {
+              return !!String(
+                el.lhsLiteral !== undefined && el.lhsLiteral !== null
+                  ? el.lhsLiteral
+                  : el.lhs || ""
+              ).trim();
+            }
+            const lhs = el.lhs || el.lhsPath;
+            return lhs && String(lhs).trim();
           });
           return hasContent;
         }
@@ -2363,7 +2462,7 @@ export default class Snippets extends LightningElement {
       item.displayDescription = desc;
       if (isSelected) {
         item._isActive = this.isActive;
-        item._statusBadge = this.isActive ? "Active" : "Inactive";
+        item._statusBadge = this.isActive ? "Enabled" : "Disabled";
         item._statusClass = this.isActive ? "status-active" : "status-inactive";
       }
       return item;
@@ -2442,7 +2541,7 @@ export default class Snippets extends LightningElement {
           itemClass,
           statusClass:
             parsed.active !== false ? "status-active" : "status-inactive",
-          statusBadge: parsed.active !== false ? "Active" : "Inactive"
+          statusBadge: parsed.active !== false ? "Enabled" : "Disabled"
         };
       });
   }
@@ -2499,86 +2598,23 @@ export default class Snippets extends LightningElement {
     this.editVarType = event.detail.value;
   }
 
-  handleVarValueChange(event) {
-    this.editVarValue = event.target.value;
-    const val = (event.target.value || "").trim();
-    this.showVarValueSuggestions = val.length > 0 && !val.startsWith("[");
+  handleVarFormulaEditorChange(event) {
+    this.editVarValue = event.detail?.value ?? "";
   }
 
-  handleVarValueFocusOut() {
-    // eslint-disable-next-line @lwc/lwc/no-async-operation
-    setTimeout(() => {
-      this.showVarValueSuggestions = false;
-    }, 200);
+  get variableValueEditorPlaceholder() {
+    return 'Domain ["a","b"] or expression (e.g. sum(price), parent(attr))';
   }
 
-  handleVarSuggestionClick(event) {
-    this.editVarValue = event.currentTarget.dataset.value;
-    this.showVarValueSuggestions = false;
-  }
-
-  get variableValueSuggestions() {
-    const filter = (this.editVarValue || "").toLowerCase().trim();
-    if (!filter || filter.startsWith("[")) return [];
-    const suggestions = [];
-    suggestions.push({
-      id: "this-quantity",
-      label: "this.quantity",
-      description: "Current instance quantity",
-      value: "this.quantity"
-    });
-    const parentBundles = this._productContext?.parentBundles || [];
-    for (const parent of parentBundles) {
-      for (const attr of parent.attributes || []) {
-        suggestions.push({
-          id: "parent-attr-" + parent.id + "-" + attr.name,
-          label: `parent(${attr.name})`,
-          description: `${parent.name}`,
-          value: `parent(${attr.name})`
-        });
-      }
-      for (const pv of parent.variables || []) {
-        suggestions.push({
-          id: "parent-var-" + parent.id + "-" + pv.name,
-          label: `parent(${pv.name})`,
-          description: `${parent.name}`,
-          value: `parent(${pv.name})`
-        });
-      }
-    }
-    const tree = this._productContext?.bundleTree || [];
-    for (const node of tree) {
-      if (node.nodeType === "group") continue;
-      const relName = node.relationName || (node.name || "").toLowerCase();
-      if (!relName) continue;
-      suggestions.push({
-        id: "cardinality-" + node.id,
-        label: `cardinality(${relName})`,
-        description: node.name,
-        value: `cardinality(${relName})`
-      });
-      for (const attr of node.attributes || []) {
-        for (const fnName of ["sum", "min", "max"]) {
-          suggestions.push({
-            id: `${fnName}-${node.id}-${attr.name}`,
-            label: `${fnName}(${attr.name})`,
-            description: `${fnName} across ${node.name}`,
-            value: `${fnName}(${attr.name})`
-          });
-        }
-      }
-    }
-    const filtered = suggestions.filter(
-      (s) =>
-        s.label.toLowerCase().includes(filter) ||
-        s.description.toLowerCase().includes(filter)
+  _snippetMainCmlEditor() {
+    return this.template.querySelector(
+      "c-cml-code-editor[data-snippet-cml-editor]"
     );
-    return filtered.slice(0, 20);
   }
 
-  get hasVariableValueSuggestions() {
-    return (
-      this.showVarValueSuggestions && this.variableValueSuggestions.length > 0
+  _variableValueCmlEditor() {
+    return this.template.querySelector(
+      "c-cml-code-editor[data-variable-value-editor]"
     );
   }
 
@@ -2858,7 +2894,7 @@ export default class Snippets extends LightningElement {
     }
   }
 
-  selectSnippet(snippet, isNewSnippet = false, preserveEditorMode = false) {
+  selectSnippet(snippet, isNewSnippet = false) {
     this.selectedVariableItem = null;
     this.selectedSnippet = snippet;
     this.editLabel = snippet.Label__c || "";
@@ -2871,17 +2907,12 @@ export default class Snippets extends LightningElement {
     this._rawCml = cmlCode;
     this.editCML = this.translateToDisplayNames(cmlCode);
 
-    // Only reset to visual editor if not preserving editor mode
-    if (!preserveEditorMode) {
-      this.showCMLEditor = false;
-    }
-
     this._syncCmlToVisual();
     this.groupSnippets();
     this.aiSuggestedPlaceholder = "";
     this.aiQuickTemplate = null;
     this.templateCarouselIndex = 0;
-    if (this.showCMLEditor && this._productContext) {
+    if (this._productContext) {
       this.loadAiSuggestionPhrase();
       this.loadAiQuickTemplate();
     }
@@ -3069,6 +3100,7 @@ export default class Snippets extends LightningElement {
   }
 
   parseActiveAnnotation(cmlText) {
+    this.applicableToGroups = false;
     if (!cmlText) {
       this.annotations = [];
       this.editStartDate = "";
@@ -3096,6 +3128,8 @@ export default class Snippets extends LightningElement {
           startDate = val;
         } else if (key === "endDate") {
           endDate = val;
+        } else if (key === "applicableToGroups") {
+          this.applicableToGroups = val === "true";
         } else {
           parsedAnnotations.push({ key, value: val });
         }
@@ -3209,9 +3243,16 @@ export default class Snippets extends LightningElement {
     this.editEndDate = event.target.value || "";
   }
 
+  handleApplicableToGroupsChange(event) {
+    this.applicableToGroups = event.target.checked;
+  }
+
   handleCMLChange(event) {
     this.editCML = event.detail.value;
     this._rawCml = event.detail.value;
+    if (!this.isParseableVisual) {
+      this._syncCmlToVisual();
+    }
   }
 
   handleAiInstructionChange(event) {
@@ -3227,6 +3268,11 @@ export default class Snippets extends LightningElement {
       this.aiGenerateError = "";
       this.aiGenerateErrorDetail = "";
       this.templatesSectionExpanded = false;
+      // Run generation so the visual card updates from the suggested phrase in one step
+      // eslint-disable-next-line @lwc/lwc/no-async-operation
+      setTimeout(() => {
+        this.handleGenerateCml();
+      }, 0);
     }
   }
 
@@ -3429,6 +3475,7 @@ export default class Snippets extends LightningElement {
       if (result.cml) {
         this.editCML = result.cml;
         this._rawCml = result.cml;
+        this._syncCmlToVisual();
         this._highlightCodeEditor();
         let labelSet = false;
         if (!this.userHasEditedLabelOrDescription) {
@@ -3537,19 +3584,29 @@ export default class Snippets extends LightningElement {
     this._rawCml = cml;
   }
 
-  handleSwitchToCml() {
-    this.showCMLEditor = true;
-  }
-
   _syncCmlToVisual() {
     const cml = (this._rawCml || this.editCML || "").trim();
     const keyword = this._detectSnippetKeyword();
     if (!cml || EMPTY_STUB_PATTERN.test(cml)) {
       const emptyExpr = [
         {
-          lhsElement: { lhs: "", lhsPath: null, dataType: "", domain: [] },
+          lhsElement: {
+            lhs: "",
+            lhsPath: null,
+            dataType: "",
+            domain: [],
+            lhsMode: "attr",
+            lhsLiteral: "",
+            lhsFormula: ""
+          },
           operator: "",
-          rhsElement: { value: "" }
+          rhsElement: {
+            value: "",
+            isAttrRef: false,
+            isFormula: false,
+            attrPath: null,
+            attrName: ""
+          }
         }
       ];
       if (keyword === "require") {
@@ -3686,25 +3743,6 @@ export default class Snippets extends LightningElement {
     }
   }
 
-  handleToggleCML(event) {
-    this.showCMLEditor = event.target.checked;
-    if (this.showCMLEditor && this.selectedSnippet && this._productContext) {
-      // Load from cache only — do not re-generate automatically
-      const snippetId = this.selectedSnippet.Id;
-      if (this._aiSuggestionCache.has(snippetId)) {
-        this.aiSuggestedPlaceholder = this._aiSuggestionCache.get(snippetId);
-      } else {
-        this.loadAiSuggestionPhrase();
-      }
-      if (!this._aiTemplateCache.has(snippetId)) {
-        this.loadAiQuickTemplate();
-      }
-    }
-    if (!this.showCMLEditor) {
-      this._syncCmlToVisual();
-    }
-  }
-
   handleRegenerateSuggestion(event) {
     event.stopPropagation();
     if (!this.selectedSnippet) return;
@@ -3721,12 +3759,23 @@ export default class Snippets extends LightningElement {
         objectApiName: this.objectApiName,
         attributeName: attributeName
       });
-      const codeEditor = this.template.querySelector("c-cml-code-editor");
-      if (codeEditor) {
-        codeEditor.showContextualSuggestions(picklistValues);
-      }
+      this._snippetMainCmlEditor()?.showContextualSuggestions(picklistValues);
     } catch (error) {
       console.error("Error fetching picklist values:", error);
+    }
+  }
+
+  async handleVariableValuePicklistRequest(event) {
+    const { attributeName } = event.detail;
+    try {
+      const picklistValues = await getPicklistValues({
+        recordId: this.recordId,
+        objectApiName: this.objectApiName,
+        attributeName: attributeName
+      });
+      this._variableValueCmlEditor()?.showContextualSuggestions(picklistValues);
+    } catch (error) {
+      console.error("Error fetching picklist values (variable):", error);
     }
   }
 
@@ -3755,12 +3804,47 @@ export default class Snippets extends LightningElement {
           this.allSuggestions.push(product);
         }
       });
-      const codeEditor = this.template.querySelector("c-cml-code-editor");
-      if (codeEditor) {
-        codeEditor.showContextualSuggestions(contextualProducts);
-      }
+      this._snippetMainCmlEditor()?.showContextualSuggestions(
+        contextualProducts
+      );
     } catch (error) {
       console.error("Error fetching contextual products:", error);
+    }
+  }
+
+  async handleVariableValueContextRequest(event) {
+    const { contextValue } = event.detail;
+    let contextId, contextType;
+    if (contextValue.startsWith("REL_ProductComponentGroup_")) {
+      contextId = contextValue.replace("REL_ProductComponentGroup_", "");
+      contextType = "ProductComponentGroup";
+    } else if (contextValue.startsWith("REL_ProductRelatedComponent_")) {
+      contextId = contextValue.replace("REL_ProductRelatedComponent_", "");
+      contextType = "ProductRelatedComponent";
+    } else {
+      return;
+    }
+    try {
+      const contextualProducts = await getContextualProducts({
+        contextId: contextId,
+        contextType: contextType
+      });
+      contextualProducts.forEach((product) => {
+        const exists = this.allSuggestions.find(
+          (s) => s.value === product.value
+        );
+        if (!exists) {
+          this.allSuggestions.push(product);
+        }
+      });
+      this._variableValueCmlEditor()?.showContextualSuggestions(
+        contextualProducts
+      );
+    } catch (error) {
+      console.error(
+        "Error fetching contextual products (variable):",
+        error
+      );
     }
   }
 
@@ -3796,20 +3880,11 @@ export default class Snippets extends LightningElement {
       }
     }
 
-    // For visual editor: auto-generate label and description if empty or still a default "Undefined *" label
-    console.log(
-      "[Save] showCMLEditor:",
-      this.showCMLEditor,
-      "editLabel:",
-      this.editLabel,
-      "editCML:",
-      this.editCML
-    );
+    // Auto-generate label and description if empty or still a default "Undefined *" label
     const _labelIsDefault =
       !(this.editLabel || "").trim() ||
       (this.editLabel || "").startsWith("Undefined ");
     if (
-      !this.showCMLEditor &&
       _labelIsDefault &&
       !this.userHasEditedLabelOrDescription &&
       (this.editCML || "").trim()
@@ -3871,6 +3946,9 @@ export default class Snippets extends LightningElement {
       }
       this.annotations.forEach((ann) => {
         if (ann.key && ann.value !== undefined && ann.value !== "") {
+          if (ann.key === "applicableToGroups") {
+            return;
+          }
           const val = ann.value;
           if (
             val === "true" ||
@@ -3886,6 +3964,9 @@ export default class Snippets extends LightningElement {
           }
         }
       });
+      if (this.isTransactionScopeRules && this.applicableToGroups) {
+        annotationParts.push("applicableToGroups=true");
+      }
       const fullAnnotation = `@(${annotationParts.join(", ")})\n`;
       cmlToSave = fullAnnotation + cmlToSave;
       console.log(
@@ -3917,8 +3998,7 @@ export default class Snippets extends LightningElement {
           "[Deploy CML] Step 6 — reselecting snippet, saved CML__c:",
           JSON.stringify(updatedSnippet.CML__c)
         );
-        // Preserve editor mode (CML or Visual) when reloading after save
-        this.selectSnippet(updatedSnippet, false, true);
+        this.selectSnippet(updatedSnippet, false);
       }
     } catch (error) {
       console.error("[Deploy CML] ERROR:", error);

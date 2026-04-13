@@ -1,0 +1,123 @@
+<template>
+  <template if:true={isExpanded}>
+    <div class="custom-card">
+      <div class="card-header">
+        <h2 class="slds-text-heading_small">Engineer to Order</h2>
+      </div>
+      <div class="card-body">
+        
+        <!-- Request Description (Rich Text Area) -->
+        <div class="slds-form-element slds-m-bottom_medium">
+          <label class="slds-form-element__label" for="requestDescription">
+            Request Description
+          </label>
+          <div class="slds-form-element__control">
+            <lightning-input-rich-text
+              id="requestDescription"
+              value={requestDescription}
+              onchange={handleRequestDescriptionChange}
+              formats="font,size,bold,italic,underline,list,link,align,clean"
+              placeholder="Enter request description...">
+            </lightning-input-rich-text>
+          </div>
+        </div>
+
+        <!-- Constraints (Text Area) -->
+        <div class="slds-form-element slds-m-bottom_medium">
+          <label class="slds-form-element__label" for="constraints">
+            Constraints
+          </label>
+          <div class="slds-form-element__control">
+            <lightning-textarea
+              id="constraints"
+              value={constraints}
+              onchange={handleConstraintsChange}
+              placeholder="Enter any constraints..."
+              rows="5">
+            </lightning-textarea>
+          </div>
+        </div>
+
+        <!-- Target Cost and Lead-time Sensitivity in one row -->
+        <div class="slds-grid slds-gutters slds-m-bottom_medium">
+          
+          <!-- Target Cost (Currency) -->
+          <div class="slds-col slds-size_1-of-2">
+            <lightning-input
+              type="number"
+              name="targetCost"
+              label="Target Cost"
+              value={targetCost}
+              formatter="currency"
+              step="0.01"
+              onchange={handleTargetCostChange}
+              placeholder="0.00">
+            </lightning-input>
+          </div>
+
+          <!-- Lead-time Sensitivity (Picklist) -->
+          <div class="slds-col slds-size_1-of-2">
+            <lightning-combobox
+              name="leadTimeSensitivity"
+              label="Lead-time Sensitivity"
+              value={leadTimeSensitivity}
+              placeholder="Select sensitivity level"
+              options={leadTimeSensitivityOptions}
+              onchange={handleLeadTimeSensitivityChange}>
+            </lightning-combobox>
+          </div>
+        </div>
+
+        <!-- Customer Visible Summary (Checkbox) -->
+        <div class="slds-form-element slds-m-bottom_medium">
+          <lightning-input
+            type="checkbox"
+            label="Customer Visible Summary"
+            checked={customerVisibleSummary}
+            onchange={handleCustomerVisibleSummaryChange}>
+          </lightning-input>
+        </div>
+
+        <!-- File Attachment -->
+        <div class="slds-form-element slds-m-bottom_medium">
+          <label class="slds-form-element__label" for="fileUpload">
+            Attach File
+          </label>
+          <div class="slds-form-element__control">
+            <lightning-input
+              type="file"
+              name="fileUpload"
+              label="Attach File"
+              variant="label-hidden"
+              onchange={handleFileChange}
+              accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,.jpg,.jpeg,.png">
+            </lightning-input>
+          </div>
+          <template if:true={selectedFileName}>
+            <div class="slds-text-body_small slds-m-top_x-small">
+              Selected: {selectedFileName}
+            </div>
+          </template>
+        </div>
+
+        <!-- Save Button -->
+        <div class="slds-align_absolute-center slds-m-top_medium">
+          <lightning-button
+            variant="brand"
+            label="Save Engineering Request"
+            onclick={handleSave}
+            disabled={isSaving}
+            icon-name="utility:save">
+          </lightning-button>
+        </div>
+
+      </div>
+    </div>
+  </template>
+  
+  <template if:false={isExpanded}>
+    <div class="slds-text-body_small slds-p-around_x-small" style="height: 20px;">
+      <!-- Compact state - minimal height -->
+    </div>
+  </template>
+</template>

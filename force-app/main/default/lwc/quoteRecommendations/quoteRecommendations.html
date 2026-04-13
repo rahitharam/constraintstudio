@@ -1,0 +1,27 @@
+<template>
+  <lightning-quick-action-panel header="Recommended Products" size="large">
+    <template if:true={loading}>
+      <lightning-spinner alternative-text="Loading recommendations"></lightning-spinner>
+    </template>
+
+    <template if:true={error}>
+      <div class="slds-box slds-theme_error slds-text-color_inverse">{error}</div>
+    </template>
+
+    <template if:true={hasRows}>
+      <ul class="slds-list_dotted slds-p-left_large">
+        <template for:each={rows} for:item="row">
+          <li key={row.id} class="slds-p-vertical_x-small">{row.name}</li>
+        </template>
+      </ul>
+    </template>
+
+    <template if:false={hasRows}>
+      <p class="slds-text-color_weak slds-p-vertical_small">No recommendations returned.</p>
+    </template>
+
+    <div slot="footer" class="slds-grid slds-grid_align-end slds-p-around_small">
+      <lightning-button variant="neutral" label="Cancel" onclick={handleCancel}></lightning-button>
+    </div>
+  </lightning-quick-action-panel>
+</template>

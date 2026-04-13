@@ -1,0 +1,22 @@
+<template>
+    <div class="slds-grid slds-p-around_medium slds-m-around_medium slds-box tile">
+        <div class="slds-col slds-grow-none slds-p-around_medium slds-border_right">
+            <lightning-icon icon-name="standard:toggle" size="large"></lightning-icon>
+        </div>
+        <div class="slds-col slds-text-align_left slds-p-around_medium">
+            <div class="slds-text-heading_medium slds-text-title_bold tile-text">CML Generation Mode</div>
+            <div class="slds-p-top_small">
+                <lightning-radio-group
+                    name="generationMode"
+                    label="CML Generation Mode"
+                    variant="label-hidden"
+                    options={modeOptions}
+                    value={value}
+                    onchange={handleModeChange}
+                    type="button">
+                </lightning-radio-group>
+            </div>
+            <p class="slds-m-top_x-small slds-text-body_small slds-text-color_weak tile-text">{modeDescription}</p>
+        </div>
+    </div>
+</template>

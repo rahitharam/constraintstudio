@@ -1,0 +1,348 @@
+<template>
+  <div class={rootClass}>
+    <!-- ── Toolbar ── -->
+    <div class="viz-toolbar">
+      <div class="viz-toolbar-left">
+        <div class="viz-title">
+          <lightning-icon
+            icon-name="utility:graph"
+            size="x-small"
+            class="title-icon"
+          ></lightning-icon>
+          <span class="title-text">Visualizer</span>
+        </div>
+
+        <div class="viz-tabs">
+          <button
+            class={constellationTabClass}
+            data-view="constellation"
+            onclick={handleViewChange}
+            aria-label="Graph view"
+          >
+            <span class="tab-icon">◉</span> Graph
+          </button>
+          <button
+            class={matrixTabClass}
+            data-view="matrix"
+            onclick={handleViewChange}
+            aria-label="Matrix view"
+          >
+            <span class="tab-icon">▦</span> Matrix
+          </button>
+          <button
+            class={blueprintTabClass}
+            data-view="blueprint"
+            onclick={handleViewChange}
+            aria-label="Blueprint view"
+          >
+            <span class="tab-icon">⊞</span> Blueprint
+          </button>
+        </div>
+      </div>
+
+      <div class="viz-toolbar-right">
+        <button class="source-toggle" onclick={handleSourceToggle} aria-label="Toggle data source">
+          <span class={sourceIndicatorClass}></span>
+          <span class="source-label">{sourceLabel}</span>
+        </button>
+        <lightning-button-icon
+          icon-name="utility:refresh"
+          alternative-text="Refresh"
+          title="Refresh"
+          onclick={handleRefresh}
+          class="refresh-btn"
+        ></lightning-button-icon>
+        <lightning-button-icon
+          icon-name={expandIconName}
+          alternative-text={expandTitle}
+          title={expandTitle}
+          onclick={handleExpandWindow}
+          class="expand-btn"
+        ></lightning-button-icon>
+      </div>
+    </div>
+
+    <!-- ── Stats Row ── -->
+    <template lwc:if={hasData}>
+      <div class="stats-row">
+        <template for:each={statsCards} for:item="stat">
+          <div key={stat.key} class="stat-card">
+            <div class="stat-value">{stat.value}</div>
+            <div class="stat-label">{stat.label}</div>
+            <template lwc:if={stat.sub}>
+              <div class="stat-sub">{stat.sub}</div>
+            </template>
+          </div>
+        </template>
+      </div>
+    </template>
+
+    <!-- ── Filter Bar ── -->
+    <template lwc:if={hasData}>
+      <div class="filter-bar">
+        <div class="filter-group">
+          <span class="filter-label">Rules</span>
+          <template for:each={filterPills} for:item="pill">
+            <button
+              key={pill.key}
+              class={pill.pillClass}
+              style={pill.pillStyle}
+              data-key={pill.key}
+              onclick={handleFilterToggle}
+              aria-label={pill.label}
+            >{pill.label}</button>
+          </template>
+        </div>
+        <div class="filter-separator"></div>
+        <div class="filter-group">
+          <span class="filter-label">Kind</span>
+          <button class={kindAllClass} data-kind="all" onclick={handleKindFilter} aria-label="All kinds">All</button>
+          <button class={kindProductClass} data-kind="product" onclick={handleKindFilter} aria-label="Products only">Product</button>
+          <button class={kindClassificationClass} data-kind="classification" onclick={handleKindFilter} aria-label="Classifications only">Classification</button>
+        </div>
+        <div class="filter-separator"></div>
+        <button class={showAllClass} onclick={handleShowAllToggle} aria-label="Toggle show all nodes">{showAllLabel}</button>
+        <template lwc:if={hasActiveFilter}>
+          <button class="filter-clear" onclick={handleFilterClear} aria-label="Clear all filters">✕ Clear</button>
+        </template>
+      </div>
+    </template>
+
+    <!-- ── Main Content ── -->
+    <div class="viz-content">
+      <!-- Loading -->
+      <template lwc:if={isLoading}>
+        <div class="loading-overlay">
+          <lightning-spinner
+            alternative-text="Loading..."
+            size="medium"
+          ></lightning-spinner>
+          <p class="loading-text">Loading...</p>
+        </div>
+      </template>
+
+      <!-- Error -->
+      <template lwc:elseif={hasError}>
+        <div class="error-state">
+          <lightning-icon
+            icon-name="utility:warning"
+            size="large"
+            class="error-icon"
+          ></lightning-icon>
+          <p class="error-text">{_error}</p>
+          <lightning-button
+            label="Retry"
+            variant="brand"
+            onclick={handleRefresh}
+          ></lightning-button>
+        </div>
+      </template>
+
+      <!-- Empty -->
+      <template lwc:elseif={isEmpty}>
+        <div class="empty-state">
+          <div class="empty-icon-ring">
+            <lightning-icon
+              icon-name="utility:graph"
+              size="large"
+              class="empty-icon"
+            ></lightning-icon>
+          </div>
+          <p class="empty-title">No Constraints Found</p>
+          <p class="empty-desc">
+            Create rules on product record pages, then activate
+            to see your constraint model visualized here.
+          </p>
+        </div>
+      </template>
+
+      <!-- Constellation Graph -->
+      <template lwc:elseif={isConstellationView}>
+        <div class="constellation-wrapper">
+          <div class="constellation-canvas" lwc:dom="manual"></div>
+          <template lwc:if={selectedNodeDetail}>
+            <div class="detail-panel">
+              <div class="detail-header">
+                <div class="detail-title-row">
+                  <span class="detail-kind-badge" style={selectedNodeDetail.kindBadgeStyle}>
+                    {selectedNodeDetail.kindLabel}
+                  </span>
+                  <span class="detail-name">{selectedNodeDetail.name}</span>
+                </div>
+                <button class="detail-close" onclick={handleCloseDetail} aria-label="Close detail panel">✕</button>
+              </div>
+              <div class="detail-body">
+                <div class="detail-metrics">
+                  <div class="detail-metric">
+                    <span class="metric-val">{selectedNodeDetail.ruleCount}</span>
+                    <span class="metric-lbl">Rules</span>
+                  </div>
+                  <div class="detail-metric">
+                    <span class="metric-val">{selectedNodeDetail.variableCount}</span>
+                    <span class="metric-lbl">Variables</span>
+                  </div>
+                  <div class="detail-metric">
+                    <span class="metric-val">{selectedNodeDetail.annotationCount}</span>
+                    <span class="metric-lbl">Properties</span>
+                  </div>
+                </div>
+                <template lwc:if={selectedNodeDetail.hasAttributes}>
+                  <div class="detail-section">
+                    <div class="detail-section-title">Attributes</div>
+                    <div class="detail-attr-list">
+                      <template
+                        for:each={selectedNodeDetail.attributes}
+                        for:item="attr"
+                      >
+                        <span key={attr} class="detail-attr-pill">{attr}</span>
+                      </template>
+                    </div>
+                  </div>
+                </template>
+                <template lwc:if={selectedNodeDetail.snippets.length}>
+                  <div class="detail-section">
+                    <div class="detail-section-title">Snippets</div>
+                    <template
+                      for:each={selectedNodeDetail.snippets}
+                      for:item="snip"
+                    >
+                      <div key={snip.id} class={snip.snippetClass}>
+                        <span class="snippet-label">{snip.label}</span>
+                        <span class="snippet-type-badge">{snip.type}</span>
+                      </div>
+                    </template>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </template>
+        </div>
+      </template>
+
+      <!-- Rule Matrix -->
+      <template lwc:elseif={isMatrixView}>
+        <div class="matrix-container">
+          <div class="matrix-scroll">
+            <table class="matrix-table">
+              <thead>
+                <tr>
+                  <th class="matrix-corner">Type</th>
+                  <template for:each={matrixData.columns} for:item="col">
+                    <th key={col.key} class="matrix-col-header">
+                      <div class="col-header-inner">
+                        <span class="col-dot" style={col.dotStyle}></span>
+                        {col.label}
+                      </div>
+                    </th>
+                  </template>
+                  <th class="matrix-col-header matrix-total-col">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                <template for:each={matrixData.rows} for:item="row">
+                  <tr key={row.id} class="matrix-row">
+                    <td class="matrix-row-header">
+                      <span class="row-kind-dot" style={row.kindDotStyle}></span>
+                      {row.name}
+                    </td>
+                    <template for:each={row.cells} for:item="cell">
+                      <td key={cell.key} class="matrix-cell" style={cell.style}>
+                        <template lwc:if={cell.count}>
+                          {cell.count}
+                        </template>
+                      </td>
+                    </template>
+                    <td class="matrix-cell matrix-total-cell">{row.total}</td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+          <div class="matrix-legend">
+            <template for:each={matrixData.columns} for:item="cat">
+              <span key={cat.key} class="legend-item">
+                <span class="legend-dot" style={cat.dotStyle}></span>
+                {cat.label}
+              </span>
+            </template>
+          </div>
+        </div>
+      </template>
+
+      <!-- Blueprint -->
+      <template lwc:elseif={isBlueprintView}>
+        <div class="blueprint-container">
+          <template for:each={blueprintLanes} for:item="lane">
+            <div key={lane.id} class="blueprint-lane">
+              <div class="lane-header">
+                <span class="lane-accent" style={lane.accentStyle}></span>
+                <span class="lane-label">{lane.label}</span>
+              </div>
+              <div class="lane-cards">
+                <template for:each={lane.cards} for:item="card">
+                  <div key={card.id} class="blueprint-card">
+                    <div class="card-header" style={card.headerStyle}>
+                      <span class="card-name">{card.name}</span>
+                      <div class="card-badges">
+                        <template lwc:if={card.ruleCount}>
+                          <span class="card-badge card-badge--rules">{card.ruleCount} rules</span>
+                        </template>
+                        <template lwc:if={card.variableCount}>
+                          <span class="card-badge card-badge--vars">{card.variableCount} vars</span>
+                        </template>
+                      </div>
+                    </div>
+                    <div class="card-body">
+                      <template lwc:if={card.snippetSummary.length}>
+                        <div class="card-snippet-row">
+                          <template
+                            for:each={card.snippetSummary}
+                            for:item="sum"
+                          >
+                            <span
+                              key={sum.key}
+                              class="snippet-sum-pill"
+                              style={sum.style}
+                            >{sum.count} {sum.label}</span>
+                          </template>
+                        </div>
+                      </template>
+                      <template lwc:if={card.attrCount}>
+                        <div class="card-attrs">
+                          <span class="card-attr-label">Attributes:</span>
+                          <template
+                            for:each={card.attributes}
+                            for:item="attr"
+                          >
+                            <span key={attr} class="card-attr-pill">{attr}</span>
+                          </template>
+                          <template lwc:if={card.hasMoreAttrs}>
+                            <span class="card-attr-more">+{card.moreAttrCount}</span>
+                          </template>
+                        </div>
+                      </template>
+                      <template lwc:if={card.hasRelations}>
+                        <div class="card-relations">
+                          <span class="card-rel-label">Relations:</span>
+                          <template
+                            for:each={card.relations}
+                            for:item="rel"
+                          >
+                            <span
+                              key={rel.targetName}
+                              class="card-rel-pill"
+                            >→ {rel.targetName} {rel.cardinality}</span>
+                          </template>
+                        </div>
+                      </template>
+                    </div>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </template>
+        </div>
+      </template>
+    </div>
+  </div>
+</template>

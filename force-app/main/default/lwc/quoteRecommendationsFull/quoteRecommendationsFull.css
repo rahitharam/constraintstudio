@@ -1,0 +1,11 @@
+:host { display: block; }
+.fullwidth { width: 100%; }
+
+/* Hard hide the whole component (no whitespace in the layout) */
+:host(.is-hidden) {
+  display: none !important;
+  height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+}

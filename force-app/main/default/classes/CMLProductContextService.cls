@@ -12,13 +12,19 @@ public with sharing class CMLProductContextService {
     List<Map<String, Object>> annotSnippets = new List<Map<String, Object>>();
     String classificationId = null;
 
+    Boolean isVirtualProduct = false;
     if (objectApiName == 'Product2') {
       Product2 product = [
-        SELECT Id, Name, BasedOnId, BasedOn.Name
+        SELECT Id, Name, BasedOnId, BasedOn.Name, RecordType.DeveloperName
         FROM Product2
         WHERE Id = :recordId
         LIMIT 1
       ];
+
+      isVirtualProduct =
+        product.RecordType != null &&
+        product.RecordType.DeveloperName != null &&
+        product.RecordType.DeveloperName.equalsIgnoreCase('Virtual');
 
       productAttributes = fetchAttributesForProduct(recordId);
 
@@ -38,6 +44,17 @@ public with sharing class CMLProductContextService {
         String ntype = (String) node.get('nodeType');
         if (ntype != 'group' && ntype != 'classification-relation') {
           allTreeProductIds.add((Id) node.get('id'));
+        } else if ('classification-relation'.equals(ntype)) {
+          List<Map<String, Object>> cptsRaw = (List<Map<String, Object>>) node.get(
+            'childProductTypes'
+          );
+          if (cptsRaw != null) {
+            for (Map<String, Object> cpt : cptsRaw) {
+              if (cpt.containsKey('id') && cpt.get('id') != null) {
+                allTreeProductIds.add((Id) cpt.get('id'));
+              }
+            }
+          }
         }
       }
       Map<Id, List<Map<String, Object>>> varsByProduct = new Map<Id, List<Map<String, Object>>>();
@@ -66,7 +83,22 @@ public with sharing class CMLProductContextService {
 
       for (Map<String, Object> node : bundleTree) {
         String ntype = (String) node.get('nodeType');
-        if (ntype != 'group' && ntype != 'classification-relation') {
+        if ('group'.equals(ntype)) {
+          continue;
+        }
+        if ('classification-relation'.equals(ntype)) {
+          List<Map<String, Object>> cptsRaw = (List<Map<String, Object>>) node.get(
+            'childProductTypes'
+          );
+          if (cptsRaw != null) {
+            for (Map<String, Object> cpt : cptsRaw) {
+              Id cid = (Id) cpt.get('id');
+              if (cid != null && varsByProduct.containsKey(cid)) {
+                cpt.put('variables', varsByProduct.get(cid));
+              }
+            }
+          }
+        } else {
           Id nid = (Id) node.get('id');
           if (varsByProduct.containsKey(nid)) {
             node.put('variables', varsByProduct.get(nid));
@@ -364,7 +396,8 @@ public with sharing class CMLProductContextService {
       'bundleTree' => bundleTree,
       'variables' => variables,
       'annotationSnippets' => annotSnippets,
-      'parentBundles' => parentBundles
+      'parentBundles' => parentBundles,
+      'isVirtualProduct' => isVirtualProduct
     };
   }
 

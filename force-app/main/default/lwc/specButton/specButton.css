@@ -1,0 +1,8 @@
+.spec-button-wrapper {
+    position: relative;
+}
+
+.spec-button {
+    position: absolute;
+    top: -33px;
+}

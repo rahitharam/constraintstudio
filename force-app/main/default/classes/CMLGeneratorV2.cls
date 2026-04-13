@@ -250,6 +250,45 @@ public with sharing class CMLGeneratorV2 {
     }
   }
 
+  /**
+   * @description Runs phases 1-5 of the CML generation pipeline (collect, build,
+   * inject, prune, generate) WITHOUT deploying. Returns the complete CML string
+   * for read-only visualization/preview purposes.
+   * @return The generated CML string
+   */
+  public static String preview() {
+    try {
+      // Phase 1: Collect all product IDs from snippets
+      Map<String, List<CMLSnippet__c>> snippetsByProduct = collectSnippets();
+      Set<Id> allProduct2Ids = new Set<Id>();
+      for (String key : snippetsByProduct.keySet()) {
+        for (CMLSnippet__c s : snippetsByProduct.get(key)) {
+          if (s.ParentProduct2__c != null)
+            allProduct2Ids.add(s.ParentProduct2__c);
+        }
+      }
+
+      // Phase 2: Bulk fetch product hierarchies
+      Map<Id, String> pcgNameMap = new Map<Id, String>();
+      Map<Id, CMLType> typeMap = bulkFetchAndBuildHierarchy(
+        allProduct2Ids,
+        pcgNameMap
+      );
+
+      // Phase 3: Inject snippet constraints and annotations
+      injectSnippets(typeMap, snippetsByProduct, pcgNameMap);
+
+      // Phase 4: Prune unused types
+      pruneUnusedTypes(typeMap);
+
+      // Phase 5: Generate CML string
+      String cmlContent = generateCML(typeMap);
+      return cmlContent;
+    } catch (Exception e) {
+      throw new CMLGeneratorException('Preview failed: ' + e.getMessage());
+    }
+  }
+
   // ==================== PHASE 1: COLLECT SNIPPETS ====================
 
   // Store global property lines collected during snippet collection

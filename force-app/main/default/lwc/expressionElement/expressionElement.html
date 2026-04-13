@@ -28,15 +28,37 @@
         <!-- Index badge -->
         <div class="expression-badge">{badgeLabel}</div>
 
-        <!-- LHS: hierarchical dropdown -->
+        <!-- LHS: Attr / Formula (Value mode is RHS-only; legacy value-LHS shows in formula editor) -->
         <div class="expression-lhs">
-            <c-hierarchical-dropdown
-                tree={tree}
-                selected-value={lhsElement}
-                placeholder="Select element..."
-                label="Element"
-                onselect={handleLhsSelect}>
-            </c-hierarchical-dropdown>
+            <div class="element-mode-toggle">
+                <button type="button" class={lhsAttrModeClass} onclick={handleLhsAttrMode}>Attr</button>
+                <button type="button" class={lhsFormulaModeClass} onclick={handleLhsFormulaMode}>Formula</button>
+            </div>
+            <template if:true={isLhsAttr}>
+                <c-hierarchical-dropdown
+                    tree={tree}
+                    selected-value={lhsElementForDropdown}
+                    placeholder="Select element..."
+                    label="Element"
+                    onselect={handleLhsSelect}>
+                </c-hierarchical-dropdown>
+            </template>
+            <template if:true={isLhsFormula}>
+                <div class="formula-cml-editor-wrap">
+                    <c-cml-code-editor
+                        data-slot="lhs-formula"
+                        compact
+                        validate
+                        editor-placeholder="Formula builder"
+                        value={lhsFormulaDisplay}
+                        attribute-definitions={attributeDefinitions}
+                        context-map={contextMap}
+                        onchange={handleLhsFormulaEditorChange}
+                        onrequestpicklist={handleLhsFormulaPicklistRequest}
+                        onrequestcontext={handleLhsFormulaContextRequest}>
+                    </c-cml-code-editor>
+                </div>
+            </template>
         </div>
 
         <!-- Operator -->
@@ -51,11 +73,12 @@
             </lightning-combobox>
         </div>
 
-        <!-- RHS: mode toggle + domain / free text / attribute reference -->
+        <!-- RHS: Value / Attr / Formula -->
         <div class="expression-rhs">
-            <div class="rhs-mode-toggle">
-                <button class={rhsValueModeClass} onclick={handleRhsValueMode}>Value</button>
-                <button class={rhsAttrModeClass} onclick={handleRhsAttrMode}>Attr</button>
+            <div class="element-mode-toggle">
+                <button type="button" class={rhsValueModeClass} onclick={handleRhsValueMode}>Value</button>
+                <button type="button" class={rhsAttrModeClass} onclick={handleRhsAttrMode}>Attr</button>
+                <button type="button" class={rhsFormulaModeClass} onclick={handleRhsFormulaMode}>Formula</button>
             </div>
             <template if:true={isRhsDomain}>
                 <lightning-combobox
@@ -76,6 +99,22 @@
                     value={rhsDisplayValue}
                     onchange={handleRhsTextChange}>
                 </lightning-input>
+            </template>
+            <template if:true={isRhsFormula}>
+                <div class="formula-cml-editor-wrap">
+                    <c-cml-code-editor
+                        data-slot="rhs-formula"
+                        compact
+                        validate
+                        editor-placeholder="Formula builder"
+                        value={rhsDisplayValue}
+                        attribute-definitions={attributeDefinitions}
+                        context-map={contextMap}
+                        onchange={handleRhsFormulaEditorChange}
+                        onrequestpicklist={handleRhsFormulaPicklistRequest}
+                        onrequestcontext={handleRhsFormulaContextRequest}>
+                    </c-cml-code-editor>
+                </div>
             </template>
             <template if:true={isRhsAttr}>
                 <c-hierarchical-dropdown

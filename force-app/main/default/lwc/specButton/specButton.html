@@ -1,0 +1,11 @@
+<template>
+  <div if:true={hasSpecUrl} class="spec-button-wrapper">
+    <lightning-button 
+      label={specButtonLabel}
+      title={docName}
+      onclick={openSpec}
+      variant="brand-outline"
+      class="slds-m-right_small spec-button">
+    </lightning-button>
+  </div>
+</template>

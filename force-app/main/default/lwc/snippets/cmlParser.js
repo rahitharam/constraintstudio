@@ -1520,18 +1520,20 @@ function _parseRhsElement(rhs) {
   const empty = {
     value: rhs || "",
     isAttrRef: false,
+    isFormula: false,
     attrPath: null,
     attrName: ""
   };
-  if (!rhs)
-    return { value: "", isAttrRef: false, attrPath: null, attrName: "" };
+  if (!rhs) {
+    return { value: "", isAttrRef: false, isFormula: false, attrPath: null, attrName: "" };
+  }
 
   // Quoted string or array literal → literal
-  if (rhs.startsWith('"') || rhs.startsWith("[")) return empty;
+  if (rhs.startsWith('"') || rhs.startsWith("[")) return { ...empty };
   // Numeric literal
-  if (!isNaN(rhs) && rhs.trim() !== "") return empty;
+  if (!isNaN(rhs) && rhs.trim() !== "") return { ...empty };
   // Boolean / null literal
-  if (rhs === "true" || rhs === "false" || rhs === "null") return empty;
+  if (rhs === "true" || rhs === "false" || rhs === "null") return { ...empty };
 
   // Cross-product attr path: something like rel[Type].attrName
   const dotBracket = rhs.lastIndexOf("].");
@@ -1539,6 +1541,7 @@ function _parseRhsElement(rhs) {
     return {
       value: rhs,
       isAttrRef: true,
+      isFormula: false,
       attrPath: rhs.substring(0, dotBracket + 1),
       attrName: rhs.substring(dotBracket + 2)
     };
@@ -1546,11 +1549,97 @@ function _parseRhsElement(rhs) {
 
   // Plain identifier (no brackets) → same-product attr reference
   if (/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(rhs)) {
-    return { value: rhs, isAttrRef: true, attrPath: null, attrName: rhs };
+    return {
+      value: rhs,
+      isAttrRef: true,
+      isFormula: false,
+      attrPath: null,
+      attrName: rhs
+    };
+  }
+
+  // Expression-like RHS → formula mode (raw in CML)
+  if (/[()]/.test(rhs) || /\s(and|or)\s/i.test(rhs)) {
+    return {
+      value: rhs,
+      isAttrRef: false,
+      isFormula: true,
+      attrPath: null,
+      attrName: ""
+    };
   }
 
   // Anything else (e.g. rel[Type] without attr) → treat as literal
-  return empty;
+  return { ...empty };
+}
+
+/**
+ * Build lhsElement from legacy condition, including lhs mode for visual editor.
+ */
+function _inferLhsElementFromCondition(cond) {
+  const lhs = cond.lhs || "";
+  const lhsPath = cond.lhsPath || null;
+  if (lhsPath) {
+    return {
+      lhs,
+      lhsPath,
+      dataType: "",
+      domain: [],
+      lhsMode: "attr",
+      lhsLiteral: "",
+      lhsFormula: ""
+    };
+  }
+  if (!lhs) {
+    return {
+      lhs: "",
+      lhsPath: null,
+      dataType: "",
+      domain: [],
+      lhsMode: "attr",
+      lhsLiteral: "",
+      lhsFormula: ""
+    };
+  }
+  if (/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(lhs)) {
+    return {
+      lhs,
+      lhsPath: null,
+      dataType: "",
+      domain: [],
+      lhsMode: "attr",
+      lhsLiteral: "",
+      lhsFormula: ""
+    };
+  }
+  if (
+    lhs.startsWith('"') ||
+    lhs.startsWith("'") ||
+    lhs.startsWith("[") ||
+    (!isNaN(lhs) && lhs.trim() !== "") ||
+    lhs === "true" ||
+    lhs === "false" ||
+    lhs === "null"
+  ) {
+    return {
+      lhs: "",
+      lhsPath: null,
+      dataType: "",
+      domain: [],
+      lhsMode: "value",
+      lhsLiteral: lhs,
+      lhsFormula: ""
+    };
+  }
+  return {
+    lhs: "",
+    lhsPath: null,
+    dataType: "",
+    domain: [],
+    lhsMode: "formula",
+    lhsLiteral: "",
+    lhsFormula: lhs
+  };
 }
 
 /**
@@ -1558,12 +1647,7 @@ function _parseRhsElement(rhs) {
  */
 function _conditionToExpression(cond) {
   return {
-    lhsElement: {
-      lhs: cond.lhs || "",
-      lhsPath: cond.lhsPath || null,
-      dataType: "",
-      domain: []
-    },
+    lhsElement: _inferLhsElementFromCondition(cond),
     operator: cond.operator || "",
     rhsElement: _parseRhsElement(cond.rhs)
   };

@@ -1,0 +1,49 @@
+<template>
+    <div class="preference-card">
+        <div class="preference-header">
+            <h3 class="preference-title">Preference Rule</h3>
+            <p class="preference-description">
+                Define which option the constraint engine should prioritize.
+                The engine will try to satisfy the preferred expression first.
+            </p>
+        </div>
+
+        <div class="preference-body">
+            <div class="preference-row">
+                <lightning-textarea
+                    label="Preferred Expression"
+                    placeholder="e.g., Product_A or Color == 'Red'"
+                    value={preferredExpression}
+                    onchange={handlePreferredExpressionChange}
+                    class="preference-input preferred-input"
+                    required>
+                </lightning-textarea>
+            </div>
+
+            <div class="preference-separator">
+                <span class="preference-operator">></span>
+                <span class="preference-label">is preferred over</span>
+            </div>
+
+            <div class="preference-row">
+                <lightning-textarea
+                    label="Alternative Expression"
+                    placeholder="e.g., Product_B or Color == 'Blue'"
+                    value={overExpression}
+                    onchange={handleOverExpressionChange}
+                    class="preference-input over-input"
+                    required>
+                </lightning-textarea>
+            </div>
+        </div>
+
+        <div class="preference-examples">
+            <h4 class="examples-title">Examples:</h4>
+            <ul class="examples-list">
+                <li><code>preference Product_A > Product_B;</code> — Prefer Product A over Product B</li>
+                <li><code>preference Color == "Red" > Color == "Blue";</code> — Prefer Red over Blue</li>
+                <li><code>preference bundle.product[Premium] > bundle.product[Standard];</code> — Prefer Premium bundle</li>
+            </ul>
+        </div>
+    </div>
+</template>

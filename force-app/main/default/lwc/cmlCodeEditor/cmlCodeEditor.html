@@ -1,5 +1,5 @@
 <template>
-    <div class="code-editor-container">
+    <div class={rootClass}>
         <div class="syntax-highlight-layer" lwc:dom="manual"></div>
         <textarea
             class="code-textarea"
@@ -7,9 +7,16 @@
             oninput={handleInput}
             onkeydown={handleKeyDown}
             onblur={handleBlur}
-            placeholder="Enter code..."
+            placeholder={textareaPlaceholder}
             spellcheck="false">
         </textarea>
+
+        <template if:true={hasValidationError}>
+            <div class="validation-error">
+                <lightning-icon icon-name="utility:warning" size="xx-small" class="validation-error-icon"></lightning-icon>
+                <span class="validation-error-text">{validationError}</span>
+            </div>
+        </template>
 
         <template if:true={showAutocomplete}>
             <div class="autocomplete-dropdown" style={autocompleteStyle} onmousedown={handleOptionMouseDown}>

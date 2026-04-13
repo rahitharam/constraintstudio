@@ -1,0 +1,11 @@
+.tile {
+    box-shadow: var(--slds-s-container-shadow, 0 2px 2px 0 rgba(0,0,0,.10));
+}
+
+.tile-text {
+    font-family: "SF Pro", "Segoe UI", var(--slds-g-font-family-base);
+}
+
+.button-container {
+    margin-top: 1rem;
+}

@@ -1,0 +1,50 @@
+<template>
+  <lightning-card>
+    <div slot="title" class="slds-grid slds-grid_vertical-align-center slds-has-flexi-truncate">
+      <span class="slds-truncate" title="Recommended Products">Recommended Products</span>
+      <span class="slds-badge slds-m-left_x-small">{countBadge}</span>
+    </div>
+
+    <div slot="actions">
+      <lightning-input
+        type="toggle"
+        label="Intelligent Recommendations"
+        checked={useDataCloud}
+        onchange={handleDataCloudToggle}
+        class="slds-m-right_small">
+      </lightning-input>
+    </div>
+
+    <div class="slds-p-around_medium fullwidth">
+      <!-- Data Cloud Error Display -->
+      <template if:true={dataCloudError}>
+        <div class="slds-notify slds-notify_alert slds-alert_error slds-m-bottom_medium" role="alert">
+          <span class="slds-assistive-text">Error</span>
+          <h2>
+            <lightning-icon icon-name="utility:error" alternative-text="Error" size="x-small" class="slds-m-right_x-small"></lightning-icon>
+            Data Cloud Error: {dataCloudError}
+          </h2>
+        </div>
+      </template>
+
+
+      <lightning-datatable
+        key-field="id"
+        data={rows}
+        columns={columns}
+        onrowselection={handleRowSelection}
+        class="fullwidth">
+      </lightning-datatable>
+
+      <div class="slds-m-top_medium slds-grid slds-grid_align-end">
+        <lightning-button
+          class="slds-m-left_small"
+          variant="brand"
+          label="Add"
+          onclick={handleAdd}
+          disabled={addDisabled}>
+        </lightning-button>
+      </div>
+    </div>
+  </lightning-card>
+</template>

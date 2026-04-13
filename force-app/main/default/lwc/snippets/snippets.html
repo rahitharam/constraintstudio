@@ -155,7 +155,7 @@
     <div class="right-pane">
         <template if:true={hasSelectedSnippet}>
             <div class="editor-container">
-                <!-- Header: Constraint Name, Description (compact), Active, Save -->
+                <!-- Header: Constraint Name, Description (compact), Enabled toggle, Save -->
                 <div class="editor-header editor-header-compact">
                     <div class="constraint-name-desc-block">
                         <div class="constraint-name-row">
@@ -165,7 +165,7 @@
                                 variant="label-stacked"
                                 value={editLabel}
                                 onchange={handleLabelChange}
-                                placeholder="Filled when you Generate, pick a template, or leave the Code editor"
+                                placeholder="Filled when you Generate or edit visually"
                                 class="constraint-name-input constraint-name-input-compact">
                             </lightning-input>
                             <lightning-textarea
@@ -173,7 +173,7 @@
                                 variant="label-stacked"
                                 value={editDescription}
                                 onchange={handleDescriptionChange}
-                                placeholder="Optional; filled when you Generate, use a template, or leave the Code editor"
+                                placeholder="Optional; filled when you Generate or edit visually"
                                 class="constraint-description-input constraint-description-compact"
                                 maxlength="32768">
                             </lightning-textarea>
@@ -219,138 +219,127 @@
                     </div>
                 </div>
 
-                <!-- Mode Checkboxes -->
-                <template if:true={showSoftConstraintCheckbox}>
-                    <div class="mode-checkboxes-bar">
-                        <div class="mode-checkbox-item">
-                            <lightning-input
-                                type="checkbox"
-                                label="Soft Constraint"
-                                checked={isSoftConstraint}
-                                onchange={handleSoftConstraintToggle}
-                                class="mode-checkbox">
-                            </lightning-input>
-                            <span class="mode-checkbox-hint">Preference mode</span>
+                <!-- Constraints only: kind selector (standard / soft preference / tabular) -->
+                <template if:true={showConstraintKindRadios}>
+                    <div class="constraint-kind-bar">
+                        <div class="constraint-kind-title">
+                            <lightning-icon icon-name="utility:rules" size="small" class="constraint-kind-title-icon" alternative-text=""></lightning-icon>
+                            <span class="constraint-kind-title-text">Constraints</span>
                         </div>
-                        <template if:true={showTabularCheckbox}>
-                            <div class="mode-checkbox-item">
-                                <lightning-input
-                                    type="checkbox"
-                                    label="Tabular"
-                                    checked={isTabular}
-                                    onchange={handleTabularToggle}
-                                    class="mode-checkbox">
-                                </lightning-input>
-                                <span class="mode-checkbox-hint">Table editor</span>
-                            </div>
-                        </template>
+                        <div class="constraint-kind-radios" role="radiogroup" aria-label="Constraint type">
+                            <label class={constraintKindClassConstraint}>
+                                <input
+                                    type="radio"
+                                    name="snippetConstraintKind"
+                                    value="constraint"
+                                    checked={isConstraintKindConstraint}
+                                    onchange={handleConstraintKindRadio}
+                                    class="constraint-kind-native" />
+                                <lightning-icon icon-name="utility:rules" size="x-small" class="constraint-kind-icon" alternative-text=""></lightning-icon>
+                                <span class="constraint-kind-label">Constraint</span>
+                            </label>
+                            <label class={constraintKindClassPreference}>
+                                <input
+                                    type="radio"
+                                    name="snippetConstraintKind"
+                                    value="preference"
+                                    checked={isConstraintKindPreference}
+                                    onchange={handleConstraintKindRadio}
+                                    class="constraint-kind-native" />
+                                <lightning-icon icon-name="utility:sparkles" size="x-small" class="constraint-kind-icon" alternative-text=""></lightning-icon>
+                                <span class="constraint-kind-label">Soft Constraint</span>
+                            </label>
+                            <label class={constraintKindClassTable}>
+                                <input
+                                    type="radio"
+                                    name="snippetConstraintKind"
+                                    value="table"
+                                    checked={isConstraintKindTable}
+                                    onchange={handleConstraintKindRadio}
+                                    class="constraint-kind-native" />
+                                <lightning-icon icon-name="utility:table" size="x-small" class="constraint-kind-icon" alternative-text=""></lightning-icon>
+                                <span class="constraint-kind-label">Tabular Constraint</span>
+                            </label>
+                        </div>
                     </div>
                 </template>
-                <template if:true={showConfigureDefaultCheckbox}>
-                    <div class="mode-checkboxes-bar">
-                        <div class="mode-checkbox-item">
-                            <lightning-input
-                                type="checkbox"
-                                label="Configure Default"
-                                checked={isConfigureDefault}
-                                onchange={handleConfigureDefaultToggle}
-                                class="mode-checkbox">
-                            </lightning-input>
-                            <span class="mode-checkbox-hint">Set default value</span>
+                <template if:true={showAutoIncludeKindRadios}>
+                    <div class="constraint-kind-bar">
+                        <div class="constraint-kind-title">
+                            <lightning-icon icon-name="utility:add" size="small" class="constraint-kind-title-icon" alternative-text=""></lightning-icon>
+                            <span class="constraint-kind-title-text">Auto-Include</span>
+                        </div>
+                        <div class="constraint-kind-radios" role="radiogroup" aria-label="Auto-include rule type">
+                            <label class={autoIncludeKindClassRequire}>
+                                <input
+                                    type="radio"
+                                    name="snippetAutoIncludeKind"
+                                    value="require"
+                                    checked={isAutoIncludeKindRequire}
+                                    onchange={handleAutoIncludeKindRadio}
+                                    class="constraint-kind-native" />
+                                <lightning-icon icon-name="utility:add" size="x-small" class="constraint-kind-icon" alternative-text=""></lightning-icon>
+                                <span class="constraint-kind-label">Require</span>
+                            </label>
+                            <label class={autoIncludeKindClassSetdefault}>
+                                <input
+                                    type="radio"
+                                    name="snippetAutoIncludeKind"
+                                    value="setdefault"
+                                    checked={isAutoIncludeKindSetdefault}
+                                    onchange={handleAutoIncludeKindRadio}
+                                    class="constraint-kind-native" />
+                                <lightning-icon icon-name="utility:choice" size="x-small" class="constraint-kind-icon" alternative-text=""></lightning-icon>
+                                <span class="constraint-kind-label">Configure Default</span>
+                            </label>
                         </div>
                     </div>
                 </template>
 
-                <!-- Visual / Code editor toggle -->
-                <div class="toggle-container" role="group" aria-label="Switch between Visual and Code editor">
-                    <div class="toggle-wrapper">
-                        <span class="toggle-label cml-toggle-label">{cmlToggleLabel}</span>
-                        <span class="toggle-option" aria-hidden="true">Visual</span>
-                        <lightning-input
-                            type="toggle"
-                            label="Switch to Code editor"
-                            variant="label-hidden"
-                            checked={showCMLEditor}
-                            onchange={handleToggleCML}
-                            class="cml-toggle">
-                        </lightning-input>
-                        <span class="toggle-option" aria-hidden="true">Code</span>
+                <!-- Transaction Scope (Virtual): Applicable to Groups -->
+                <template if:true={showApplicableToGroupsCheckbox}>
+                    <div class="toggle-container applicable-to-groups-only-bar">
+                        <div class="applicable-to-groups-toolbar">
+                            <lightning-input
+                                type="checkbox"
+                                label="Applicable to Groups"
+                                checked={applicableToGroups}
+                                onchange={handleApplicableToGroupsChange}
+                                class="applicable-to-groups-checkbox">
+                            </lightning-input>
+                        </div>
                     </div>
-                </div>
+                </template>
 
-                <!-- Visual Editor (when toggle is OFF) -->
-                <template if:false={showCMLEditor}>
+                <!-- Visual editor (primary) -->
+                <template if:true={isParseableVisual}>
+                    <div class={visualEditorContainerClass}>
+                        <c-visual-constraint-card
+                            visual-state={visualState}
+                            context-map={cmlContextMap}
+                            snippet-keyword={currentSnippetKeyword}
+                            attribute-definitions={attributeDefinitions}
+                            record-id={recordId}
+                            object-api-name={objectApiName}
+                            preview-cml={editCML}
+                            onvisualchange={handleVisualChange}>
+                        </c-visual-constraint-card>
+                    </div>
+                </template>
+                <template if:false={isParseableVisual}>
                     <div class="visual-editor">
-                        <template if:true={isParseableVisual}>
-                            <c-visual-constraint-card
-                                visual-state={visualState}
-                                context-map={cmlContextMap}
-                                snippet-keyword={currentSnippetKeyword}
-                                onvisualchange={handleVisualChange}>
-                            </c-visual-constraint-card>
-                        </template>
-                        <template if:false={isParseableVisual}>
-                            <div class="visual-fallback">
-                                <p class="visual-fallback-text">This rule uses advanced syntax that can't be edited visually. Use the code editor.</p>
-                                <lightning-button label="Switch to code" onclick={handleSwitchToCml}></lightning-button>
-                            </div>
-                        </template>
-                    </div>
-                </template>
-
-                <!-- Code Editor (when toggle is ON) -->
-                <template if:true={showCMLEditor}>
-                    <div class="cml-modern-layout">
-                        <!-- AI Generation Card -->
-                        <div class="cml-modern-card cml-ai-card">
-                            <div class="cml-modern-card-header">
-                                <lightning-icon icon-name="utility:magicwand" size="small" class="cml-card-icon cml-ai-icon"></lightning-icon>
-                                <span class="cml-modern-card-title">AI Generate</span>
-                            </div>
-                            <div class="cml-modern-card-body">
-                                <template if:true={hasAiSuggestedPhrase}>
-                                    <div class="cml-ai-suggestion-row" onclick={handleSuggestedPhraseClick} role="button" tabindex="0" onkeydown={handleSuggestedPhraseKeydown}>
-                                        <lightning-icon icon-name="utility:info" size="xx-small" class="suggestion-banner-icon"></lightning-icon>
-                                        <span class="suggestion-row-label">AI Suggested Phrase:</span>
-                                        <span class="suggestion-chip-text">{aiSuggestedPhraseDisplay}</span>
-                                        <button class="suggestion-regenerate-link" onclick={handleRegenerateSuggestion} title="Generate a new suggestion">↻ Regenerate</button>
-                                    </div>
-                                </template>
-                                <div class="cml-ai-input-row">
-                                    <lightning-textarea
-                                        label="Describe your rule"
-                                        variant="label-hidden"
-                                        placeholder={aiPlaceholderFull}
-                                        value={aiInstruction}
-                                        onchange={handleAiInstructionChange}
-                                        class="cml-ai-textarea"
-                                        maxlength="500">
-                                    </lightning-textarea>
-                                    <lightning-button
-                                        label="Generate"
-                                        variant="brand"
-                                        icon-name="utility:magicwand"
-                                        icon-position="left"
-                                        onclick={handleGenerateCml}
-                                        disabled={isGeneratingCml}
-                                        class="cml-ai-generate-btn">
-                                    </lightning-button>
-                                </div>
-                                <template if:true={aiGenerateError}>
-                                    <div class="cml-error-message">{aiGenerateError}</div>
-                                </template>
-                            </div>
+                        <div class="visual-fallback">
+                            <p class="visual-fallback-text">This rule uses advanced syntax that can't be edited visually. Edit the CML below; when it becomes valid for this rule type, the visual editor will return.</p>
                         </div>
-
-                        <!-- Code Editor Card -->
-                        <div class="cml-modern-card cml-editor-card">
+                        <div class="cml-modern-card cml-editor-card cml-editor-card_unparseable">
                             <div class="cml-modern-card-header">
                                 <lightning-icon icon-name="utility:code" size="small" class="cml-card-icon cml-code-icon"></lightning-icon>
-                                <span class="cml-modern-card-title">Code Editor</span>
+                                <span class="cml-modern-card-title">CML (advanced)</span>
                             </div>
                             <div class="cml-modern-card-body cml-editor-body">
                                 <div class={codeEditorContainerClass}>
                                     <c-cml-code-editor
+                                        data-snippet-cml-editor="true"
                                         value={editCML}
                                         attribute-definitions={attributeDefinitions}
                                         context-map={cmlContextMap}
@@ -362,75 +351,51 @@
                                 </div>
                             </div>
                         </div>
-
-                        <!-- Quick Templates Card -->
-                        <div class="cml-modern-card cml-templates-card">
-                            <div class="cml-modern-card-header cml-modern-card-header-clickable" onclick={handleToggleTemplatesSection}>
-                                <div class="cml-card-header-left">
-                                    <lightning-icon icon-name="utility:copy" size="small" class="cml-card-icon cml-templates-icon"></lightning-icon>
-                                    <span class="cml-modern-card-title">Templates</span>
-                                    <span class="cml-template-count">({allCmlTemplates.length})</span>
-                                </div>
-                                <lightning-icon icon-name={templatesSectionChevron} size="xx-small" class="cml-chevron-icon"></lightning-icon>
-                            </div>
-                            <template if:true={templatesSectionExpanded}>
-                                <div class="cml-modern-card-body">
-                                    <template if:true={hasVisibleTemplates}>
-                                        <div class="cml-template-carousel">
-                                            <template for:each={visibleCarouselTemplates} for:item="tmpl">
-                                                <div key={tmpl.id} class="cml-carousel-template-item" data-id={tmpl.id} onclick={handleTemplateClick}>
-                                                    <div class="cml-template-item-header">
-                                                        <lightning-icon icon-name="utility:snippet" size="xx-small" class="template-item-icon"></lightning-icon>
-                                                        <span class="cml-template-item-label">{tmpl.label}</span>
-                                                        <template if:true={tmpl.isAi}>
-                                                            <span class="cml-template-badge-ai">AI</span>
-                                                        </template>
-                                                    </div>
-                                                    <code class="cml-template-item-preview">{tmpl.cml}</code>
-                                                </div>
-                                            </template>
-                                            <div class="cml-carousel-nav">
-                                                <lightning-button-icon
-                                                    icon-name="utility:chevronleft"
-                                                    variant="bare"
-                                                    size="small"
-                                                    disabled={carouselPrevDisabled}
-                                                    onclick={handleCarouselPrev}
-                                                    alternative-text="Previous templates"
-                                                    class="carousel-nav-btn">
-                                                </lightning-button-icon>
-                                                <span class="cml-carousel-position">{carouselPosition}</span>
-                                                <lightning-button-icon
-                                                    icon-name="utility:chevronright"
-                                                    variant="bare"
-                                                    size="small"
-                                                    disabled={carouselNextDisabled}
-                                                    onclick={handleCarouselNext}
-                                                    alternative-text="Next templates"
-                                                    class="carousel-nav-btn">
-                                                </lightning-button-icon>
-                                            </div>
-                                        </div>
-                                    </template>
-                                    <template if:false={hasVisibleTemplates}>
-                                        <div class="cml-carousel-empty">No templates available for this constraint type.</div>
-                                    </template>
-                                </div>
-                            </template>
-                        </div>
-
                     </div>
                 </template>
 
-                <!-- Properties Section (code editor only) -->
-                <template if:true={showCMLEditor}>
-                    <c-cml-annotation-editor
-                        annotation-type={snippetAnnotationType}
-                        title="Properties"
-                        annotations={annotations}
-                        onannotationchange={handleAnnotationChange}>
-                    </c-cml-annotation-editor>
-                </template>
+                <!-- AI Generated (below visual cards) -->
+                <div class="cml-modern-layout cml-modern-below-visual">
+                    <div class="cml-modern-card cml-ai-card">
+                        <div class="cml-modern-card-header">
+                            <lightning-icon icon-name="utility:magicwand" size="small" class="cml-card-icon cml-ai-icon"></lightning-icon>
+                            <span class="cml-modern-card-title">AI Generated</span>
+                        </div>
+                        <div class="cml-modern-card-body">
+                            <template if:true={hasAiSuggestedPhrase}>
+                                <div class="cml-ai-suggestion-row" onclick={handleSuggestedPhraseClick} role="button" tabindex="0" onkeydown={handleSuggestedPhraseKeydown}>
+                                    <lightning-icon icon-name="utility:info" size="xx-small" class="suggestion-banner-icon"></lightning-icon>
+                                    <span class="suggestion-row-label">AI Suggested Phrase:</span>
+                                    <span class="suggestion-chip-text">{aiSuggestedPhraseDisplay}</span>
+                                    <button class="suggestion-regenerate-link" onclick={handleRegenerateSuggestion} title="Generate a new suggestion">↻ Regenerate</button>
+                                </div>
+                            </template>
+                            <div class="cml-ai-input-row">
+                                <lightning-textarea
+                                    label="Describe your rule"
+                                    variant="label-hidden"
+                                    placeholder={aiPlaceholderFull}
+                                    value={aiInstruction}
+                                    onchange={handleAiInstructionChange}
+                                    class="cml-ai-textarea"
+                                    maxlength="500">
+                                </lightning-textarea>
+                                <lightning-button
+                                    label="Generate"
+                                    variant="brand"
+                                    icon-name="utility:magicwand"
+                                    icon-position="left"
+                                    onclick={handleGenerateCml}
+                                    disabled={isGeneratingCml}
+                                    class="cml-ai-generate-btn">
+                                </lightning-button>
+                            </div>
+                            <template if:true={aiGenerateError}>
+                                <div class="cml-error-message">{aiGenerateError}</div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
             </div>
         </template>
 
@@ -479,33 +444,21 @@
                             class="attr-detail-value">
                         </lightning-combobox>
                     </div>
-                    <div class="attr-detail-row">
+                    <div class="attr-detail-row variable-value-formula-row">
                         <span class="attr-detail-label">Value</span>
-                        <div class="default-value-wrapper">
-                            <lightning-input
-                                type="text"
-                                label="Value"
-                                variant="label-hidden"
+                        <div class="variable-formula-editor-wrap">
+                            <c-cml-code-editor
+                                data-variable-value-editor="true"
+                                compact
+                                validate
+                                editor-placeholder={variableValueEditorPlaceholder}
                                 value={editVarValue}
-                                onchange={handleVarValueChange}
-                                onfocusout={handleVarValueFocusOut}
-                                placeholder='e.g. sum(price) or ["red", "green"]'
-                                class="attr-detail-value">
-                            </lightning-input>
-                            <template if:true={hasVariableValueSuggestions}>
-                                <div class="suggestion-dropdown">
-                                    <template for:each={variableValueSuggestions} for:item="suggestion">
-                                        <div
-                                            key={suggestion.id}
-                                            class="suggestion-item"
-                                            data-value={suggestion.value}
-                                            onmousedown={handleVarSuggestionClick}>
-                                            <span class="suggestion-label">{suggestion.label}</span>
-                                            <span class="suggestion-desc">{suggestion.description}</span>
-                                        </div>
-                                    </template>
-                                </div>
-                            </template>
+                                attribute-definitions={attributeDefinitions}
+                                context-map={cmlContextMap}
+                                onchange={handleVarFormulaEditorChange}
+                                onrequestpicklist={handleVariableValuePicklistRequest}
+                                onrequestcontext={handleVariableValueContextRequest}>
+                            </c-cml-code-editor>
                         </div>
                     </div>
                 </div>

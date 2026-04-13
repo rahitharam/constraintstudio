@@ -52,3 +52,7 @@ $RECYCLE.BIN/
 
 .cursor/rules/do-not-edit-these-rules-from-mcp-gateway/
 .windsurf/rules/do-not-edit-these-rules-from-mcp-gateway/
+
+# Org retrieve snapshots (compare with sf project retrieve)
+org-snapshot-from-org/
+org-snapshot-apex/
